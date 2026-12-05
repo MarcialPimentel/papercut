@@ -36,6 +36,7 @@ export interface Fighter {
   facing: 1 | -1;
   stance: Stance;
   stanceAt: number; // frame the guard last changed (-999 = never)
+  stancePrev: number; // frame of the change before that (-999 = never): a parry needs a still guard before the switch
   state: FState;
   t: number; // frames in the current state
   atk: Atk;
@@ -105,7 +106,7 @@ function newFighter(side: 0 | 1, maxHp: number): Fighter {
   return {
     x: side === 0 ? -RULES.startX : RULES.startX, y: 0, vx: 0, vy: 0,
     facing: side === 0 ? 1 : -1,
-    stance: side === 0 ? 'high' : 'low', stanceAt: -999,
+    stance: side === 0 ? 'high' : 'low', stanceAt: -999, stancePrev: -999,
     state: 'guard', t: 0, atk: 'light', slash: 'high', whiffed: false, airSlash: false,
     hp: maxHp, wins: 0, alive: true, riposte: 0, buf: '', bufLeft: 0,
     dashDir: 0, dashFrom: 0, dashLen: 0, stunT: 0, walk: 0, unfold: 0,
@@ -254,7 +255,7 @@ function trackStances(s: State, inputs: readonly [number, number]) {
   for (const i of [0, 1]) {
     const f = s.f[i];
     const want: Stance = inputs[i] & BTN.low ? 'low' : 'high';
-    if (f.alive && want !== f.stance) { f.stance = want; f.stanceAt = s.frame; }
+    if (f.alive && want !== f.stance) { f.stance = want; f.stancePrev = f.stanceAt; f.stanceAt = s.frame; }
   }
 }
 
@@ -409,7 +410,8 @@ export function judge(s: State, att: number, def: Snap): Outcome {
   // The counter cut: caught winding up a heavy, or just after a miss.
   if ((def.state === 'wind' && def.atk === 'heavy') || (def.state === 'recover' && def.whiffed && def.t < RULES.missOpen)) return { k: 'counter', att };
   if (def.state === 'guard' && d.y <= 0.3 && d.stance === a.slash) {
-    const parried = s.frame - d.stanceAt < RULES.parryWindow && a.atk !== 'riposte';
+    // A parry is one late switch from a guard that sat still: flicking up and down only ever blocks.
+    const parried = s.frame - d.stanceAt < RULES.parryWindow && d.stanceAt - d.stancePrev >= RULES.parryLockout && a.atk !== 'riposte';
     return { k: parried ? 'parry' : 'block', att };
   }
   return { k: 'hit', att };
@@ -587,7 +589,7 @@ export function hashState(s: State): number {
   mix(s.frame); mix(s.round); mix(s.page); mix(s.phaseT); mix(s.clock); mix(s.hitstop);
   mix(s.zone); mix(s.way); mix(s.respawnT); mix(s.respawnWho);
   for (const f of s.f) {
-    mix(f.x); mix(f.y); mix(f.vy); mix(f.hp); mix(f.wins); mix(f.t); mix(f.riposte); mix(f.stanceAt);
+    mix(f.x); mix(f.y); mix(f.vy); mix(f.hp); mix(f.wins); mix(f.t); mix(f.riposte); mix(f.stanceAt); mix(f.stancePrev);
     mix(FSTATES.indexOf(f.state)); mix(f.airSlash ? 1 : 0);
     mix(f.stance === 'high' ? 1 : 2); mix(f.alive ? 1 : 0); mix(f.unfold);
   }

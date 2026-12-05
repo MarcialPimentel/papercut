@@ -45,6 +45,7 @@ export const KNOBS: Knob[] = [
   ...moveKnobs('heavy'),
   ...moveKnobs('riposte'),
   { key: 'rules.parryWindow', group: 'Windows', label: 'Parry window', min: 0, max: 20, step: 1, unit: 'f' },
+  { key: 'rules.parryLockout', group: 'Windows', label: 'Parry: still guard before the switch', min: 0, max: 60, step: 1, unit: 'f' },
   { key: 'rules.parryStun', group: 'Windows', label: 'Parried stun', min: 0, max: 60, step: 1, unit: 'f' },
   { key: 'rules.riposteWindow', group: 'Windows', label: 'Riposte window', min: 0, max: 90, step: 1, unit: 'f' },
   { key: 'rules.feintBefore', group: 'Windows', label: 'Feint until wind-up frame', min: 0, max: 40, step: 1, unit: 'f' },

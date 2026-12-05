@@ -208,8 +208,9 @@ describe('jump', () => {
 describe('parry and riposte', () => {
   it('switching guard to the right height at the last moment parries, and the next slash is a riposte', () => {
     const s = fightAt();
-    // Kami slashes high. Sumi guards low until 2 frames before the hit, then flicks high.
+    // Kami slashes high. Sumi has guarded low a while, then flicks high 2 frames before the hit.
     const hitFrame = MOVES.light.wind;
+    run(s, RULES.parryLockout, () => [0, low]);
     const ev = run(s, hitFrame + 1, (n) => [n === 0 ? light : 0, n < hitFrame - 2 ? low : 0]);
     expect(kinds(ev)).toContain('parry');
     expect(s.f[0].state).toBe('stun');
@@ -227,6 +228,29 @@ describe('parry and riposte', () => {
     const ev = run(s, MOVES.light.wind + 1, (n) => [n === 0 ? light : 0, 0]);
     expect(kinds(ev)).toContain('block');
     expect(kinds(ev)).not.toContain('parry');
+  });
+
+  it('flicking the guard up and down only blocks: a parry needs a still guard before the switch', () => {
+    const s = fightAt();
+    // Sumi flicks low/high every 3 frames and lands high right as Kami's high slash hits.
+    const hitFrame = MOVES.light.wind;
+    const ev = run(s, hitFrame + 1, (n) => [n === 0 ? light : 0, n < hitFrame - 2 && Math.floor(n / 3) % 2 === 0 ? low : 0]);
+    expect(kinds(ev)).toContain('block');
+    expect(kinds(ev)).not.toContain('parry');
+  });
+
+  it('the guard must sit still for the full lockout before the late switch', () => {
+    const hitFrame = MOVES.light.wind;
+    /** Sumi switches high to low, holds low `held` frames, then flicks high 2 frames before Kami's high slash. */
+    const lateFlick = (held: number) => {
+      const s = fightAt();
+      s.f[1].stance = 'high';
+      run(s, held - (hitFrame - 2), () => [0, low]);
+      return kinds(run(s, hitFrame + 1, (n) => [n === 0 ? light : 0, n < hitFrame - 2 ? low : 0]));
+    };
+    expect(lateFlick(RULES.parryLockout)).toContain('parry');
+    expect(lateFlick(RULES.parryLockout - 1)).not.toContain('parry');
+    expect(lateFlick(RULES.parryLockout - 1)).toContain('block');
   });
 
   it("a riposte can't be parried", () => {
