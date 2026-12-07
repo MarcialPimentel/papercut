@@ -137,6 +137,7 @@ function showMenu(to: Screen, opts: { code?: string; msg?: string } = {}) {
 function hideMenu() { showSound(false); if (screen === 'fighter') fighterScreen.close(); screen = null; stage.classList.remove('in-menu'); $('#menu').hidden = true; }
 
 function toMenu(to: Screen = 'main', opts: { msg?: string } = {}) {
+  if (mode.kind === 'tutorial') reportTutorial(mode.tut);
   tuner.toggle(false); resetTuning();
   if (mode.kind === 'online' || tourney) net.send({ t: 'cancel' });
   tourney = null; hud.tourney = false; hud.replay = false; $('#replayBar').hidden = true; hud.names = null; hud.ranks = null; hud.rankNote = ''; hud.tutorial = false; showTut(null);
@@ -427,6 +428,23 @@ function showTut(t: Tutorial | null) {
   $('#tutSkip').innerHTML = names.skip ? fill(TUTORIAL_TEXT.skip, names) : TUTORIAL_TEXT.skipPlain;
 }
 $('#tutSkip').addEventListener('click', () => command('skip'));
+
+/**
+ * Tell the server how this tutorial went, step by step (done, skipped or left, failed tries, time), once,
+ * when it ends or the player leaves it. No player id or name: it only feeds the "where players get stuck"
+ * table on /stats.
+ */
+const tutReported = new WeakSet<Tutorial>();
+function reportTutorial(t: Tutorial) {
+  if (tutReported.has(t)) return;
+  tutReported.add(t);
+  const steps = t.report();
+  if (!steps.length) return;
+  const body = JSON.stringify({ guard: controls.device === 'pad' ? 'pad' : controls.guardStyle, steps });
+  fetch(`${SITE}/api/tutorial`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+}
+// Closing the game mid-tutorial still counts as leaving it on that step.
+addEventListener('pagehide', () => { if (mode.kind === 'tutorial') reportTutorial(mode.tut); });
 
 function startOnline(seat: 0 | 1, delay: number, code: string, cfg: MatchCfg, names: [string, string] | null = null, looks?: [string, string]) {
   wakeAudio();

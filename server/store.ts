@@ -7,6 +7,7 @@ import type { MatchTally } from '../src/sim/tally';
 import type { MatchCfg } from '../src/sim/config';
 import type { GuardStyle, InputLog, MatchMode, MatchRecord } from './referee';
 import { PLACEMENT, type Rating } from './rating';
+import type { TutorialRecord } from './tutorial';
 
 export interface EndlessRecord {
   guard: GuardStyle;
@@ -42,6 +43,8 @@ export interface Filter { build: string; rules: RulesFilter; guard: GuardFilter 
 /** A match as the stats page reads it (no inputs). */
 export interface MatchRow { build: string; mode: MatchMode; standard: boolean; guard: [GuardStyle, GuardStyle]; winner: number | null; tally: MatchTally }
 export interface EndlessRow { build: string; guard: GuardStyle; bots: number; how: string; why: string; tally: MatchTally }
+/** A tutorial report as the stats page reads it. */
+export type TutorialRow = TutorialRecord & { build: string };
 
 /** One of a player's recent fights, for their Replays list. */
 export interface ReplayRow { n: number; at: number; mode: MatchMode; seat: 0 | 1; names: [string, string]; winner: number | null; fight: string }
@@ -68,6 +71,9 @@ export interface Store {
   addEndless(build: string, r: EndlessRecord): Promise<void>;
   matches(f: Filter): Promise<MatchRow[]>;
   endless(f: Filter): Promise<EndlessRow[]>;
+  /** Where a player got to in the tutorial (sent when a tutorial ends). */
+  addTutorial(build: string, r: TutorialRecord): Promise<void>;
+  tutorial(f: Filter): Promise<TutorialRow[]>;
   builds(): Promise<string[]>;
   /** A player's latest fights that can still be played back (newest first). */
   replaysOf(player: string, limit: number): Promise<ReplayRow[]>;
@@ -94,6 +100,7 @@ export class MemoryStore implements Store {
   readonly rows: (MatchRow & Omit<MatchRecord, 'inputs'> & { n: number; at: number; inputs: InputLog | null })[] = [];
   readonly runs: (EndlessRow & { at: number; frames: number; player?: string })[] = [];
   readonly players = new Map<string, Player>();
+  readonly tutorials: TutorialRow[] = [];
   constructor(private now: () => number = Date.now) {}
 
   async setup() {}
@@ -138,6 +145,10 @@ export class MemoryStore implements Store {
   }
   async endless(f: Filter) {
     return this.runs.filter((r) => (!f.build || r.build === f.build) && guardOk(f.guard, [r.guard])).slice(-READ_LIMIT);
+  }
+  async addTutorial(build: string, r: TutorialRecord) { this.tutorials.push({ build, ...r }); }
+  async tutorial(f: Filter) {
+    return this.tutorials.filter((r) => (!f.build || r.build === f.build) && guardOk(f.guard, [r.guard])).slice(-READ_LIMIT);
   }
   async builds() { return [...new Set([...this.rows, ...this.runs].map((r) => r.build))].reverse(); }
   async player(id: string) { const p = this.players.get(id); return p ? { ...p } : null; }
@@ -189,6 +200,15 @@ ALTER TABLE matches ADD COLUMN IF NOT EXISTS looks jsonb;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS fight text;
 CREATE INDEX IF NOT EXISTS matches_player0 ON matches (player0, id DESC) WHERE player0 IS NOT NULL;
 CREATE INDEX IF NOT EXISTS matches_player1 ON matches (player1, id DESC) WHERE player1 IS NOT NULL;
+CREATE TABLE IF NOT EXISTS tutorial_runs (
+  id bigserial PRIMARY KEY,
+  at timestamptz NOT NULL DEFAULT now(),
+  build text NOT NULL,
+  guard text NOT NULL,
+  finished boolean NOT NULL,
+  steps jsonb NOT NULL
+);
+CREATE INDEX IF NOT EXISTS tutorial_build ON tutorial_runs (build);
 CREATE TABLE IF NOT EXISTS players (
   id text PRIMARY KEY,
   name text NOT NULL,
@@ -318,6 +338,23 @@ export class PgStore implements Store {
     const { rows } = await this.pool.query(
       `SELECT build, guard, bots, how, why, tally FROM endless_runs ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY id DESC LIMIT $${v.length}`, v);
     return rows as unknown as EndlessRow[];
+  }
+
+  async addTutorial(build: string, r: TutorialRecord) {
+    await this.init();
+    await this.pool.query('INSERT INTO tutorial_runs (build, guard, finished, steps) VALUES ($1,$2,$3,$4)',
+      [build, r.guard, r.finished, JSON.stringify(r.steps)]);
+  }
+
+  async tutorial(f: Filter): Promise<TutorialRow[]> {
+    await this.init();
+    const where: string[] = [], v: unknown[] = [];
+    if (f.build) { v.push(f.build); where.push(`build = $${v.length}`); }
+    if (f.guard !== 'any') { v.push(f.guard); where.push(`guard = $${v.length}`); }
+    v.push(READ_LIMIT);
+    const { rows } = await this.pool.query(
+      `SELECT build, guard, finished, steps FROM tutorial_runs ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY id DESC LIMIT $${v.length}`, v);
+    return rows as unknown as TutorialRow[];
   }
 
   async builds() {
