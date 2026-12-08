@@ -16,7 +16,7 @@ export const MOUSE_KEYS: InputNames = {
   walk: 'A / D',
   skip: 'Tab',
   guardTip: "A short, quick move of the mouse: up for high, down for low. A slow drift doesn't switch.",
-  parryTip: 'Wait for her step in, then flick to her height. Switching too early is just a block.',
+  parryTip: 'Hold still at the other height, then flick to hers as she steps in. Too early, or flicking up and down, is just a block.',
 };
 
 /** Mouse and keyboard, Cursor guard (picked in Settings): the crosshair against your fighter's waist. */
@@ -25,7 +25,7 @@ export const CURSOR_KEYS: InputNames = {
   up: 'crosshair above your waist',
   down: 'crosshair below your waist',
   guardTip: "Move the crosshair above your fighter's waist, then below it.",
-  parryTip: 'Wait for her step in, then move the crosshair to her height. Switching too early is just a block.',
+  parryTip: 'Hold still at the other height, then move the crosshair to her height as she steps in. Too early, or wiggling, is just a block.',
 };
 
 /** A controller with the default layout (Xbox names; Steam Deck and PlayStation pads report the same buttons). */
@@ -39,7 +39,7 @@ export const PAD_KEYS: InputNames = {
   walk: 'left stick ◀ ▶',
   skip: 'LT',
   guardTip: 'Push the left stick up for high, down for low. The guard stays where you last pushed it.',
-  parryTip: 'Wait for her step in, then push the stick to her height. Switching too early is just a block.',
+  parryTip: 'Hold still at the other height, then push the stick to her height as she steps in. Too early, or wiggling, is just a block.',
 };
 
 /** The names table for a mouse guard style. */
@@ -123,7 +123,7 @@ export const STEP_TEXT = {
   },
   parry: {
     title: 'Parry',
-    line: 'Sumi glints, then swings a heavy. Guard the other height, then switch to hers just before it lands.',
+    line: 'Sumi glints, then swings a heavy. Hold your guard at the other height, then switch to hers just before it lands.',
     then: 'Parried! Slash back now for a riposte.',
     hint: '{parryTip}',
     cheer: 'A riposte is fast, cuts like a heavy and can\'t be parried.',

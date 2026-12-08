@@ -1,10 +1,11 @@
 // The balance numbers behind /stats: win rates, how rounds end, what each slash does.
-// summarize() turns stored matches and Endless runs into numbers; page() draws them as plain HTML.
+// summarize() turns stored matches, Endless runs and tutorial reports into numbers; page() draws them as plain HTML.
 
 import { FPS } from '../src/sim/rules';
 import type { AtkTally, SideTally } from '../src/sim/tally';
 import { GUARDS } from './referee';
-import type { EndlessRow, Filter, MatchRow } from './store';
+import type { EndlessRow, Filter, MatchRow, TutorialRow } from './store';
+import { summarizeTutorial, type TutorialStats } from './tutorial';
 
 type Atk = 'light' | 'heavy' | 'riposte';
 const ATKS: Atk[] = ['light', 'heavy', 'riposte'];
@@ -33,6 +34,8 @@ export interface Stats {
     buckets: [string, number][];
     heavy: SlashStats;
   };
+  /** Where players get stuck in the tutorial. */
+  tutorial: TutorialStats;
 }
 
 const slash = (): SlashStats => ({ thrown: 0, land: 0, block: 0, parried: 0, whiff: 0, clash: 0, feint: 0 });
@@ -40,13 +43,14 @@ function addSlash(to: SlashStats, a: AtkTally) {
   to.thrown += a.n; to.land += a.land; to.block += a.block; to.parried += a.parried; to.whiff += a.whiff; to.clash += a.clash; to.feint += a.feint;
 }
 
-export function summarize(matches: readonly MatchRow[], runs: readonly EndlessRow[]): Stats {
+export function summarize(matches: readonly MatchRow[], runs: readonly EndlessRow[], tutorials: readonly TutorialRow[] = []): Stats {
   const st: Stats = {
     matches: matches.length, rounds: 0, kamiWins: 0, finished: 0, styles: { flick: { mixed: 0, wins: 0 }, cursor: { mixed: 0, wins: 0 }, pad: { mixed: 0, wins: 0 } },
     ends: { ko: 0, counterWind: 0, counterMiss: 0, time: 0, double: 0 }, avgRoundSecs: 0,
     perPlayer: { light: 0, heavy: 0, riposte: 0, feint: 0, parries: 0, blocks: 0, jumps: 0, dashes: 0, counters: 0 },
     clashesPerMatch: 0, slashes: { light: slash(), heavy: slash(), riposte: slash() }, staggers: 0, staggerFollow: 0, modes: {},
     endless: { runs: runs.length, avgBots: 0, medianBots: 0, best: 0, ends: { ko: 0, counterWind: 0, counterMiss: 0, time: 0 }, buckets: [], heavy: slash() },
+    tutorial: summarizeTutorial(tutorials),
   };
   let frames = 0, clashes = 0;
   for (const m of matches) {
@@ -116,6 +120,15 @@ function slashTable(rows: [string, SlashStats][]) {
   const body = rows.map(([name, s]) => {
     const d = s.thrown;
     return `<tr><th>${name}</th><td>${s.thrown}</td><td>${pct(s.land, d)}</td><td>${pct(s.block, d)}</td><td>${pct(s.parried, d)}</td><td>${pct(s.whiff, d)}</td><td>${pct(s.clash, d)}</td><td>${name === 'Heavy' ? pct(s.feint, d) : ''}</td></tr>`;
+  }).join('');
+  return `<table class="grid">${head}${body}</table>`;
+}
+
+function tutorialTable(t: TutorialStats) {
+  const head = '<tr><th>Step</th><th>Reached</th><th>Done</th><th>Skipped</th><th>Left here</th><th>Failed tries</th><th>Time to do it</th></tr>';
+  const body = t.steps.map((s, i) => {
+    const d = s.reached;
+    return `<tr><th>${i + 1}. ${esc(s.title)}</th><td>${d}</td><td>${pct(s.done, d)}</td><td>${pct(s.skipped, d)}</td><td>${pct(s.quit, d)}</td><td>${d ? num(s.avgFails) : '–'}</td><td>${s.done ? `${s.medianSecs} s` : '–'}</td></tr>`;
   }).join('');
   return `<table class="grid">${head}${body}</table>`;
 }
@@ -208,6 +221,13 @@ ${row("Player's heavies that land", pct(E.heavy.land, E.heavy.thrown), `${E.heav
 </table>
 <h2>Bots reached</h2>
 <table class="grid"><tr>${E.buckets.map(([l]) => `<th>${l}</th>`).join('')}</tr><tr>${E.buckets.map(([, n]) => `<td>${pct(n, E.runs)}</td>`).join('')}</tr></table>
+<h2>Tutorial: where players get stuck</h2>
+<div class="big">
+<div><b>${st.tutorial.runs}</b><small>tutorials started</small></div>
+<div><b>${pct(st.tutorial.finished, st.tutorial.runs)}</b><small>got to the end (${st.tutorial.finished})</small></div>
+</div>
+<div class="wrap">${tutorialTable(st.tutorial)}</div>
+<p class="hint">One report per tutorial, sent when it ends or the player leaves it. "Left here" means they went back to the menu or closed the game on that step.</p>
 <p class="hint">Endless runs are re-played by the server before they count. Raw numbers: <a href="/api/stats${esc(query(f))}">/api/stats</a>. Live build ${esc(live)}.</p>
 </main></body></html>`;
 }

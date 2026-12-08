@@ -6,7 +6,7 @@
 // The words live in text.ts.
 
 import { BTN, newMatch, type FightEvent, type State } from '../sim/sim';
-import { RULES } from '../sim/rules';
+import { FPS, MOVES, RULES, rangeOf } from '../sim/rules';
 import type { MatchCfg } from '../sim/config';
 import type { StepId } from './text';
 
@@ -24,10 +24,20 @@ export function freshFight(): State {
   return s;
 }
 
-/** How far (centre to centre) Sumi keeps from you in each step. A light reaches 2.25, a heavy 2.65. */
-const GAP: Record<StepId, number> = {
-  guard: 3.0, light: 2.0, block: 2.0, heavy: 2.0, feint: 2.9, jump: 2.0, parry: 2.2, wind: 2.0, miss: 2.33,
-};
+/** How far a light and a heavy reach (centre to centre), read from the rules each time so a tuned or rebalanced
+ *  reach moves Sumi with it. Today: light 2.25, heavy 2.65 (its 0.4 step-in). */
+const lightReach = () => rangeOf(MOVES.light);
+const heavyReach = () => rangeOf(MOVES.heavy);
+/** How far (centre to centre) Sumi keeps from you in each step. */
+function gap(id: StepId): number {
+  switch (id) {
+    case 'guard': return heavyReach() + 0.35; // out of everyone's reach: just try the guard
+    case 'feint': return heavyReach() + 0.25; // a heavy that slips out can't land
+    case 'parry': return lightReach() - 0.05;
+    case 'miss': return lightReach() + 0.08; // just out of your light: swing and it misses
+    default: return lightReach() - 0.25; // comfortably inside a light, both ways
+  }
+}
 /** Steps where Sumi glints, then swings. */
 const BEAT: Partial<Record<StepId, 'light' | 'heavy'>> = { block: 'light', jump: 'light', parry: 'heavy', wind: 'heavy' };
 /** Frames the "Nice!" line shows before the next step. A K.O. step waits for the K.O. to play out. */
@@ -36,6 +46,16 @@ const CHEER = 100, CHEER_KO = 150;
 export const KO_RESET = 150;
 /** Failed tries before the hint shows. */
 export const HINT_AFTER = 3;
+
+/** How one step went, for the report on where players get stuck (shown on /stats). */
+export interface StepLog {
+  id: StepId;
+  /** Done, skipped, or the player left the tutorial on this step. */
+  r: 'done' | 'skip' | 'quit';
+  fails: number;
+  /** Whole seconds spent on the step (fight time, not counting the "Nice!" line). */
+  secs: number;
+}
 
 export class Tutorial {
   /** Index into STEPS; STEPS.length = finished. */
@@ -57,6 +77,10 @@ export class Tutorial {
   private sawLow = false;
   private punished = false;
   private idle = 0;
+  /** Fight frames spent on this step so far. */
+  private frames = 0;
+  /** Every step left behind, in order. */
+  readonly log: StepLog[] = [];
 
   constructor(private rand: () => number = Math.random) {}
 
@@ -66,12 +90,21 @@ export class Tutorial {
   get need() { return this.step === 'block' ? 2 : 0; }
 
   /** Move on without doing the step. */
-  skip() { this.next(); }
+  skip() { this.next('skip'); }
+
+  /** The whole run so far, for the report: every step left behind, plus the one the player is on (as 'quit'). */
+  report(): StepLog[] {
+    const id = this.step;
+    return id ? [...this.log, { id, r: 'quit', fails: this.fails, secs: Math.floor(this.frames / FPS) }] : [...this.log];
+  }
 
   /** The fight should start fresh (a K.O. has played out). */
   resetDue(s: State) { return s.phase === 'ko' && s.phaseT >= KO_RESET; }
 
-  private next() {
+  private next(r: 'done' | 'skip') {
+    const id = this.step;
+    if (id) this.log.push({ id, r, fails: this.fails, secs: Math.floor(this.frames / FPS) });
+    this.frames = 0;
     this.i++; this.part = 0; this.partLeft = 0; this.got = 0; this.fails = 0; this.cheer = 0;
     this.tell = 0; this.beat = 70; this.sawLow = false; this.punished = false; this.idle = 0;
     this.low = this.step === 'jump'; // jump: she slashes low
@@ -91,7 +124,7 @@ export class Tutorial {
     const free = me.state === 'guard' && me.y <= 0 && s.hitstop === 0;
     if (id === 'miss') b |= this.dodge(s, dx, toward, away);
     else if (free && this.cheer === 0) {
-      const want = GAP[id];
+      const want = gap(id);
       if (dx > want + 0.08) b |= toward;
       else if (dx < want - 0.08 && Math.abs(me.x) < RULES.edge - 0.3) b |= away;
     }
@@ -104,7 +137,7 @@ export class Tutorial {
   /** Glint, then swing. Returns the press when the glint runs out. */
   private onBeat(s: State, dx: number, free: boolean, swing: 'light' | 'heavy'): number {
     const id = this.step!;
-    if (!free || Math.abs(dx - GAP[id]) > 0.3) {
+    if (!free || Math.abs(dx - gap(id)) > 0.3) {
       // Knocked out of it (hit, staggered) or out of place: start the count again.
       if (this.beat < this.tellFrames + 20) this.beat = this.tellFrames + 20;
       this.tell = 0;
@@ -126,14 +159,14 @@ export class Tutorial {
     // You missed, and she can still get there while you're open.
     const missed = you.whiffed && (you.state === 'active' || (you.state === 'recover' && you.t < RULES.missOpen - 1));
     if (missed && !this.punished) {
-      // Close in until the light reaches (2.25), then cut.
-      if (dx > 2.23) return toward;
+      // Close in until her light reaches, then cut.
+      if (dx > lightReach() - 0.02) return toward;
       this.punished = true;
       return BTN.light;
     }
     if (!missed) this.punished = false;
-    // Your heavy steps in 0.4: back off far enough that it misses.
-    const want = you.state === 'wind' && you.atk === 'heavy' ? 2.78 : GAP.miss;
+    // Your heavy steps in: back off far enough that it misses.
+    const want = you.state === 'wind' && you.atk === 'heavy' ? heavyReach() + 0.13 : gap('miss');
     if (dx < want - 0.06 && Math.abs(me.x) < RULES.edge - 0.3) return away;
     if (dx > want + 0.06 && you.state === 'guard') return toward;
     return 0;
@@ -144,7 +177,8 @@ export class Tutorial {
     // Nobody runs out of strip in the tutorial.
     if (s.phase === 'fight') for (const f of s.f) if (f.alive && f.hp < s.cfg.maxHp / 2) f.hp = s.cfg.maxHp;
     if (this.finished) return;
-    if (this.cheer > 0) { if (--this.cheer === 0) this.next(); return; }
+    if (this.cheer > 0) { if (--this.cheer === 0) this.next('done'); return; }
+    this.frames++;
     const you = s.f[0];
     const mine = (k: FightEvent['k']) => ev.find((e) => e.k === k && 'p' in e && e.p === 0);
     const hers = (k: FightEvent['k']) => ev.find((e) => e.k === k && 'p' in e && e.p === 1);

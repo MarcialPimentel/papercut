@@ -8,6 +8,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { readClaim, verifyRun } from './endless';
+import { readTutorial } from './tutorial';
 import { fightVersion } from './fightVersion';
 import { dbStatus, prepare } from './health';
 import { Lobby, type Peer } from './lobby';
@@ -106,6 +107,15 @@ async function endlessReport(req: IncomingMessage, res: ServerResponse) {
   json(res, 200, { ok: true, bots: checked.run.bots, places: pid ? await placesOf(pid).catch(() => ({})) : {} });
 }
 
+/** How a tutorial went, step by step (no player id), for /stats. */
+async function tutorialReport(req: IncomingMessage, res: ServerResponse) {
+  if (tooMany(req)) return json(res, 429, { error: 'Too many reports at once. Try again in a minute.' });
+  const rec = readTutorial(await readJson(req, 8 * 1024));
+  if (typeof rec === 'string') return json(res, 400, { error: rec });
+  await store.addTutorial(BUILD, rec).catch(saveError('a tutorial report'));
+  json(res, 200, { ok: true });
+}
+
 /** The leaderboard. GET: the top list. POST with the player's token: the top list marked with them, and their place. */
 async function leaderboard(req: IncomingMessage, res: ServerResponse) {
   const url = new URL(req.url || '/', 'http://x');
@@ -152,8 +162,8 @@ async function replayOne(req: IncomingMessage, res: ServerResponse) {
 async function statsPage(req: IncomingMessage, res: ServerResponse, json: boolean) {
   const f = readFilter(new URL(req.url || '/', 'http://x'));
   try {
-    const [m, e, builds] = await Promise.all([store.matches(f), store.endless(f), store.builds()]);
-    const st = summarize(m, e);
+    const [m, e, t, builds] = await Promise.all([store.matches(f), store.endless(f), store.tutorial(f), store.builds()]);
+    const st = summarize(m, e, t);
     res.writeHead(200, { 'Content-Type': json ? 'application/json' : 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(json ? JSON.stringify({ filter: f, build: BUILD, ...st }) : page(st, f, builds, BUILD));
   } catch (err) {
@@ -201,6 +211,7 @@ const server = createServer((req, res) => {
     }
   }
   if (path === '/api/endless' && req.method === 'POST') { endlessReport(req, res).catch(() => json(res, 500, { error: 'server error' })); return; }
+  if (path === '/api/tutorial' && req.method === 'POST') { tutorialReport(req, res).catch(() => json(res, 500, { error: 'server error' })); return; }
   if (path === '/api/ranked-board' && (req.method === 'GET' || req.method === 'POST')) { rankedBoard(req, res).catch(() => json(res, 503, { error: 'not available' })); return; }
   if (path === '/api/leaderboard' && (req.method === 'GET' || req.method === 'POST')) { leaderboard(req, res).catch(() => json(res, 503, { error: 'not available' })); return; }
   if (path === '/api/replays' && req.method === 'POST') { replayList(req, res).catch(() => json(res, 503, { error: 'not available' })); return; }

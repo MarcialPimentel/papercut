@@ -3,6 +3,7 @@ import { BTN, step, type FightEvent, type State } from '../src/sim/sim';
 import { HINT_AFTER, STEPS, Tutorial, freshFight } from '../src/tutorial/tutorial';
 import { CURSOR_KEYS, MOUSE_KEYS, PAD_KEYS, STEP_TEXT, fill, mouseNames, namesFor, type InputNames } from '../src/tutorial/text';
 import { DEFAULTS, keyName, padName } from '../src/bindings';
+import { MOVES, RULES } from '../src/sim/rules';
 import type { StepId } from '../src/tutorial/text';
 
 /** A seeded random, so the tests are the same every run. */
@@ -128,6 +129,72 @@ describe('tutorial: every step can be done at full speed', () => {
     expect(r.done).toBe(true);
     expect(r.ev.some((e) => e.k === 'ko' && e.p === 1 && e.counter && e.why === 'miss')).toBe(true);
     expect(r.ev.some((e) => e.k === 'hit' && e.p === 0)).toBe(false); // she was never in reach
+  });
+});
+
+describe('tutorial: follows the rules', () => {
+  // Sumi's spacing comes from the moves' reach, so a rebalance (or the tuning panel) can't strand a step.
+  for (const d of [0.25, -0.15]) {
+    it(`every step that depends on spacing still works with every reach ${d > 0 ? 'longer' : 'shorter'} by ${Math.abs(d)} m`, () => {
+      const old = Object.values(MOVES).map((m) => m.reach);
+      for (const m of Object.values(MOVES)) m.reach += d;
+      try {
+        expect(play('block', (s) => (herLow(s) ? BTN.low : 0)).done, 'block').toBe(true);
+        expect(play('jump', (s, t) => (t.tell === 6 && s.f[0].y === 0 ? BTN.jump : 0)).done, 'jump').toBe(true);
+        expect(play('wind', (s, t) => (t.tell === 2 && s.f[0].state === 'guard' ? BTN.light : 0)).done, 'wind').toBe(true);
+        for (const atk of [BTN.light, BTN.heavy]) {
+          let pressed = -99;
+          const r = play('miss', (s, _t, n) => {
+            if (n > 120 && s.f[0].state === 'guard' && n - pressed > 90) { pressed = n; return atk; }
+            return 0;
+          });
+          expect(r.done, 'miss').toBe(true);
+          expect(r.ev.some((e) => e.k === 'hit' && e.p === 0), 'miss: never in reach').toBe(false);
+        }
+        let pressed = -99;
+        const f = play('feint', (_s, _t, n) => {
+          if (n === pressed + 4) return BTN.feint;
+          if (n > 30 && pressed < 0) { pressed = n; return BTN.heavy; }
+          return 0;
+        });
+        expect(f.done, 'feint').toBe(true);
+      } finally {
+        Object.values(MOVES).forEach((m, i) => { m.reach = old[i]; });
+      }
+    });
+  }
+
+  it(`wiggling the guard never parries (the ${RULES.parryLockout}-frame lockout), and counts as failed tries`, () => {
+    const r = play('parry', (_s, _t, n) => (Math.floor(n / 4) % 2 ? BTN.low : 0), 1500);
+    expect(r.done).toBe(false);
+    expect(r.ev.some((e) => e.k === 'parry')).toBe(false);
+    expect(r.t.fails).toBeGreaterThanOrEqual(HINT_AFTER);
+  });
+});
+
+describe('tutorial: the report of where players get stuck', () => {
+  it('logs each step done or skipped, and the step the player left on', () => {
+    const { t } = play('guard', (_s, _t, n) => (n > 20 && n < 40 ? BTN.low : 0));
+    t.skip(); // light
+    expect(t.log.map((l) => [l.id, l.r])).toEqual([['guard', 'done'], ['light', 'skip']]);
+    expect(t.log[0].secs).toBeGreaterThanOrEqual(0);
+    const rep = t.report();
+    expect(rep.map((l) => [l.id, l.r])).toEqual([['guard', 'done'], ['light', 'skip'], ['block', 'quit']]);
+  });
+
+  it('counts failed tries and time on the step', () => {
+    const { t } = play('parry', () => 0, 1200);
+    const last = t.report().at(-1)!;
+    expect(last).toMatchObject({ id: 'parry', r: 'quit' });
+    expect(last.fails).toBe(t.fails);
+    expect(last.secs).toBe(20); // 1200 frames
+  });
+
+  it('a finished tutorial reports every step and no quit', () => {
+    const t = new Tutorial(seeded());
+    for (const _ of STEPS) t.skip();
+    expect(t.report()).toHaveLength(STEPS.length);
+    expect(t.report().every((l) => l.r === 'skip')).toBe(true);
   });
 });
 

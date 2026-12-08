@@ -79,12 +79,13 @@ On the title screen, **Replays** lists your last 20 online fights (quick match, 
 
 ## Match stats
 
-https://papercut.marz.gg/stats shows the numbers from every finished online match and Endless run (on your PC: http://localhost:5173/stats, kept until the server restarts). Pick a build, the rules and a guard style at the top. Useful questions for tuning:
+https://papercut.marz.gg/stats shows the numbers from every finished online match, Endless run and tutorial (on your PC: http://localhost:5173/stats, kept until the server restarts). Pick a build, the rules and a guard style at the top. Useful questions for tuning:
 
 - **How rounds end:** if counter cuts end most rounds, heavies are too risky; if time ends many, fights are too passive.
 - **What each slash does:** how often heavies land, get blocked, parried or feinted, and how often a blocked heavy's stagger is followed by a cut.
 - **Kami vs Sumi:** should stay near 50%. If not, one side has an edge.
 - **Flick vs Cursor vs controller:** how often each guard style wins against players using a different one.
+- **Tutorial: where players get stuck:** for each of the 9 steps, how many players reached it, did it, skipped it or left the game there, their failed tries and how long it took. A step with many skips, leaves or failed tries needs a clearer line or hint, or an easier set-up. Look here before changing the tutorial.
 
 ## What to report
 
