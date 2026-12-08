@@ -287,3 +287,25 @@ kbd { font: 700 12px var(--body); border: 1.5px solid rgba(24,23,28,.3); border-
 .tune .changed .td:hover { background: #FFF; color: var(--ink); }
 .tune footer { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 10px 10px 40px; border-top: 2px solid var(--ink); background: var(--legal); }
 .tune footer .hbtn { min-height: 34px; padding: 4px 10px; font-size: 13px; box-shadow: 2px 2px 0 var(--ink); }
+
+/* Feedback: a button on every screen (menus: bottom left; fight: next to Leave) and a paper note to write in. */
+.stage:not(.in-menu) .menu-only { display: none !important; }
+.fbk { left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 4; }
+.fbk .hbtn { font-size: 13px; padding: 5px 10px; min-height: 34px; box-shadow: 2px 2px 0 var(--ink); }
+.note { inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(24, 23, 28, .28); z-index: 30; pointer-events: auto; }
+.note-card { width: min(480px, 100%); background: var(--paper); border: 2px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); padding: 18px 20px; display: grid; gap: 10px; transform: rotate(-.6deg);
+  background-image: linear-gradient(90deg, transparent 34px, rgba(215,38,46,.35) 34px, rgba(215,38,46,.35) 36px, transparent 36px); }
+.note-card .big { font-size: 28px; }
+.note-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+.note-kinds label { cursor: pointer; }
+.note-kinds input { position: absolute; opacity: 0; pointer-events: none; }
+.note-kinds span { display: inline-block; font: 700 14px var(--body); border: 2px solid var(--ink); background: #FFF; padding: 4px 10px; box-shadow: 2px 2px 0 var(--ink); }
+.note-kinds input:checked + span { background: var(--ink); color: #FFF; }
+.note-kinds input:focus-visible + span { outline: 3px solid var(--red); outline-offset: 2px; }
+.note-card textarea { font: 16px/26px var(--body); color: var(--ink); border: 2px solid var(--ink); padding: 4px 10px; resize: vertical; min-height: 140px;
+  background: #FFF linear-gradient(transparent 25px, #B7D2E7 25px, #B7D2E7 26px) 0 4px / 100% 26px; }
+.note-count { justify-self: end; margin-top: -6px; }
+.note-msg { margin: 0; min-height: 1.4em; font-weight: 700; }
+.note-msg.ok { color: var(--blue); }
+.note-msg.bad { color: var(--red-text); }
+.note-card .row2 .mbtn { width: auto; flex: 1; text-align: center; }

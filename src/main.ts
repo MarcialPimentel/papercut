@@ -35,6 +35,8 @@ import { Tally } from './sim/tally';
 import { RunInputs, botInput, botLevel, endlessBot } from './sim/endless';
 import { HINT_AFTER, STEPS, TUTORIAL_CFG, Tutorial, freshFight } from './tutorial/tutorial';
 import { STEP_TEXT, TUTORIAL_TEXT, fill, namesFor } from './tutorial/text';
+import { ModeLog, Telemetry, browserName, osName, platform, setStatsOn, statsOn, type How, type PlayMode } from './telemetry';
+import { setupFeedback } from './feedback';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 const stage = $('#stage'), canvas = $<HTMLCanvasElement>('#scene');
@@ -60,6 +62,11 @@ for (const ev of ['pointerdown', 'keydown', 'touchend'] as const) {
 $('#build').textContent = `build ${__BUILD__}`;
 /** Where invite links point: this site, or the live site from the desktop app. */
 const SITE = desktop ? desktop.server : location.origin;
+// Anonymous play stats (src/telemetry.ts, docs/privacy.md): sent in batches unless turned off in Settings.
+const tele = new Telemetry(SITE, __BUILD__);
+const modeLog = new ModeLog((d) => tele.track('mode_end', d));
+/** Online fights started from "Fight whoever is waiting" count as quick matches; invite rooms as rooms. */
+let onlineAsk: 'quick' | 'room' = 'room';
 // T in Practice: sliders for the fight's numbers (#9). Practice only; everything else resets them.
 const tuner = new TuningPanel(stage, __BUILD__);
 tuner.onClose = () => { controls.clear(); if (mode.kind === 'practice') { controls.active = true; controls.lockWanted = true; controls.lock(); } };
@@ -136,7 +143,34 @@ function showMenu(to: Screen, opts: { code?: string; msg?: string } = {}) {
 }
 function hideMenu() { showSound(false); if (screen === 'fighter') fighterScreen.close(); screen = null; stage.classList.remove('in-menu'); $('#menu').hidden = true; }
 
+/** Which way of playing is on screen, for the play stats (null: the menus). */
+function activityOf(m: Mode): PlayMode | null {
+  switch (m.kind) {
+    case 'menu': return null;
+    case 'tutorial': return 'tutorial';
+    case 'practice': return m.endless ? 'endless' : m.defence ? 'dojo_solo' : 'training';
+    case 'online': return tourney ? 'tournament' : hud.ranks ? 'ranked' : m.lock.state.cfg.defence ? 'dojo_room' : onlineAsk;
+    case 'watch': return 'watching';
+    case 'replay': return 'replay';
+  }
+}
+/** The device and guard style in use (sent with the play stats and feedback). */
+const who = () => ({
+  device: controls.device === 'pad' ? 'pad' as const : controls.device === 'touch' || !matchMedia('(hover: hover) and (pointer: fine)').matches ? 'touch' as const : 'mouse' as const,
+  guard: controls.device === 'pad' ? 'pad' as const : controls.guardStyle,
+});
+/** How the mode on screen ended, from where the game goes next. */
+function howEnded(to: Screen, msg = ''): How {
+  if (to === 'tutdone') return 'done';
+  if (to === 'error') return /rival left/i.test(msg) ? 'rival_left' : /connection/i.test(msg) ? 'disconnect' : 'error';
+  return mode.kind !== 'menu' && stateOf(mode).phase === 'over' ? 'done' : 'left';
+}
+modeLog.netNote = () => mode.kind === 'online'
+  ? { delay: mode.lock.delay, rerunPerMin: Math.round((mode.lock.rerun * 3600) / Math.max(60, mode.lock.frame)), stallFrames: mode.lock.stalled, desync: mode.lock.desynced }
+  : undefined;
+
 function toMenu(to: Screen = 'main', opts: { msg?: string } = {}) {
+  modeLog.end(howEnded(to, opts.msg), who());
   if (mode.kind === 'tutorial') reportTutorial(mode.tut);
   tuner.toggle(false); resetTuning();
   if (mode.kind === 'online' || tourney) net.send({ t: 'cancel' });
@@ -438,6 +472,7 @@ const tutReported = new WeakSet<Tutorial>();
 function reportTutorial(t: Tutorial) {
   if (tutReported.has(t)) return;
   tutReported.add(t);
+  if (!statsOn()) return; // "Play stats" off in Settings
   const steps = t.report();
   if (!steps.length) return;
   const body = JSON.stringify({ guard: controls.device === 'pad' ? 'pad' : controls.guardStyle, steps });
@@ -483,6 +518,7 @@ function startWatching(delay: number, code: string, cfg: MatchCfg, names: [strin
 /** Leave the fight on screen (if any) and show the tournament's bracket. */
 function toBracket() {
   if (!tourney) return;
+  modeLog.end('done', who());
   controls.active = false; controls.clear(); controls.lockWanted = false; controls.unlock();
   if (mode.kind !== 'menu') { mode = { kind: 'menu', s: newMatch() }; view.reset(mode.s); }
   tourney.fight = null; tourney.backAt = 0;
@@ -558,7 +594,7 @@ $('#bDefence').addEventListener('click', () => showMenu('defence'));
 $('#bFriendMenu').addEventListener('click', () => showMenu('friend'));
 $('#bFriendBack').addEventListener('click', () => showMenu('main'));
 $('#bDefSolo').addEventListener('click', () => startPractice(false, true));
-$('#bDefRoom').addEventListener('click', () => { showMenu('host'); ensureNet(() => net.send({ t: 'host', cfg: DEFENCE_CFG, name: myName(), look: myLook() })); });
+$('#bDefRoom').addEventListener('click', () => { onlineAsk = 'room'; showMenu('host'); ensureNet(() => net.send({ t: 'host', cfg: DEFENCE_CFG, name: myName(), look: myLook() })); });
 $('#bDefBack').addEventListener('click', () => showMenu('main'));
 $('#bHowTo').addEventListener('click', () => showMenu('howto'));
 const fighterScreen = new FighterScreen($<HTMLCanvasElement>('#fCanvas'), $('#fPicks'), $('#fWho'), $<HTMLInputElement>('#fName'), $('#fNameTag'), view.physics, (p) => { if (mode.kind === 'menu') dress(p, SUMI_PICK); });
@@ -621,6 +657,7 @@ function fillSettings() {
   $<HTMLSelectElement>('#setFps').value = String(display.fps);
   $<HTMLSelectElement>('#setVsync').value = display.vsync ? 'on' : 'off';
   $<HTMLSelectElement>('#setGuard').value = controls.guardStyle;
+  $<HTMLSelectElement>('#setStats').value = statsOn() ? 'on' : 'off';
   syncVolumeInputs();
   $('#setNote').textContent = desktop
     ? 'Vsync changes apply the next time you start Papercut. F11 or Alt+Enter also switches fullscreen.'
@@ -639,6 +676,7 @@ function readSettings() {
 $('#setWindow').addEventListener('change', () => { readSettings(); setFullscreen(display.fullscreen); });
 for (const id of ['#setScale', '#setFps', '#setVsync']) $(id).addEventListener('change', readSettings);
 $('#setGuard').addEventListener('change', () => { controls.setGuardStyle($<HTMLSelectElement>('#setGuard').value === 'cursor' ? 'cursor' : 'flick'); showGuardStyle(); sayHello(); });
+$('#setStats').addEventListener('change', () => { setStatsOn($<HTMLSelectElement>('#setStats').value === 'on'); });
 $('#settingsForm').addEventListener('submit', (e) => { e.preventDefault(); showMenu('main'); });
 $('#bSettings').addEventListener('click', () => showMenu('settings'));
 for (const el of document.querySelectorAll<HTMLElement>('[data-desktop-only]')) el.hidden = !desktop;
@@ -669,6 +707,7 @@ $('#setupForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const v = (id: string) => Number($<HTMLSelectElement>(id).value);
   const cfg = cleanCfg({ wins: v('#optWins'), maxHp: v('#optHp'), roundSecs: v('#optTime') });
+  onlineAsk = 'room';
   if (setupFor === 'room') { showMenu('host'); ensureNet(() => net.send({ t: 'host', cfg, name: myName(), look: myLook() })); }
   else { showMenu('join', { code: 'for your tournament' }); ensureNet(() => net.send({ t: 'tourney', cfg, name: myName(), look: myLook() })); }
 });
@@ -686,7 +725,7 @@ $('#tCopy').addEventListener('click', async () => {
   catch { input.select(); }
   setTimeout(() => { $('#tCopy').textContent = 'Copy link'; }, 1600);
 });
-$('#bQuick').addEventListener('click', () => { searching(false); ensureNet(() => net.send({ t: 'quick', name: myName(), look: myLook() })); });
+$('#bQuick').addEventListener('click', () => { onlineAsk = 'quick'; searching(false); ensureNet(() => net.send({ t: 'quick', name: myName(), look: myLook() })); });
 $('#bRanked').addEventListener('click', () => { searching(true); ensureNet(() => net.send({ t: 'ranked', name: myName(), look: myLook() })); });
 function searching(ranked: boolean) {
   $('#searchTitle').textContent = ranked ? 'Looking for a ranked rival…' : 'Looking for a rival…';
@@ -699,6 +738,7 @@ $('#joinForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const code = normalizeCode($<HTMLInputElement>('#joinCode').value);
   if (code.length < 4) return;
+  onlineAsk = 'room';
   showMenu('join', { code }); ensureNet(() => net.send({ t: 'join', code, name: myName(), look: myLook() }));
 });
 for (const b of document.querySelectorAll('[data-cancel]')) b.addEventListener('click', () => { net.send({ t: 'cancel' }); toMenu(); });
@@ -955,6 +995,9 @@ function frame(now: number) {
   }
   showTut(m.kind === 'tutorial' ? m.tut : null);
   const s = stateOf(m);
+  // Play stats: the mode on screen, fights finished and won, and the frame rate.
+  const fighting = m.kind === 'practice' || m.kind === 'tutorial' || m.kind === 'online';
+  modeLog.frame(activityOf(m), real, fighting ? { over: s.phase === 'over', won: s.phase === 'over' && s.roundWinner === seat } : null, who());
   if (m.kind !== 'menu') {
     hud.update(s, m.kind === 'online' ? seat : m.kind === 'watch' || m.kind === 'replay' ? null : 0);
     // Hold the mouse while fighting; let it go when the match is over so Rematch and Leave can be clicked.
@@ -1009,6 +1052,37 @@ if (roomParam) {
   net.connect(); // connect early so the server can measure the connection before a fight
 }
 requestAnimationFrame((t) => { last = t; frame(t); });
+
+// ---------- play stats and feedback ----------
+tele.track('session_start', {
+  first: tele.first, platform: platform(), os: osName(), browser: browserName(), ...who(),
+  w: Math.round(innerWidth), h: Math.round(innerHeight), loadMs: Math.round(performance.now()),
+});
+tele.start();
+addEventListener('pagehide', () => { modeLog.end('closed', who()); tele.track('session_end', { secs: tele.secs }); tele.flush(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') tele.flush(); });
+const whereOf = (file = '', line = 0) => `${file.split(/[\\/]/).pop()?.split('?')[0] ?? ''}:${line}`;
+addEventListener('error', (e) => tele.track('error', { msg: e.message || String(e.error), where: whereOf(e.filename, e.lineno) }));
+addEventListener('unhandledrejection', (e) => {
+  const r = e.reason as { message?: unknown } | undefined;
+  tele.track('error', { msg: `Unhandled: ${typeof r?.message === 'string' ? r.message : String(e.reason)}`, where: '' });
+});
+/** Feedback from any screen. While the note is open the fight keeps going but the keys go to the note. */
+let activeBeforeNote = false;
+setupFeedback({
+  site: SITE,
+  install: () => tele.install,
+  context: () => ({
+    screen: screen ?? mode.kind, mode: activityOf(mode) ?? undefined,
+    room: mode.kind === 'online' || mode.kind === 'watch' ? mode.code : tourney?.code,
+    build: __BUILD__, fight: __FIGHT__, platform: platform(), os: osName(), browser: browserName(), ...who(),
+    w: Math.round(innerWidth), h: Math.round(innerHeight), ua: navigator.userAgent,
+  }),
+  onToggle: (open) => {
+    if (open) { activeBeforeNote = controls.active; controls.active = false; controls.clear(); controls.lockWanted = false; controls.unlock(); showSound(false); }
+    else if (activeBeforeNote && mode.kind !== 'menu' && !screen) { controls.active = true; controls.lockWanted = true; }
+  },
+});
 
 // For automated browser tests only.
 (window as unknown as { __pc: unknown }).__pc = { get mode() { return mode; }, controls, view, hash: () => hashState(stateOf(mode)) };

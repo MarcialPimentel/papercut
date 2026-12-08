@@ -15,6 +15,7 @@ const CLOUD_KEYS = [
   'papercut.guard',
   'papercut.volume',
   'papercut.tutorial',
+  'papercut.stats', // "Play stats" on or off: the player's choice follows them
 ];
 
 /** Only the values Steam Cloud carries. */

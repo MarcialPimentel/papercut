@@ -50,7 +50,8 @@ describe('getting the database ready before opening', () => {
     expect(await prepare(st)).toBe(true);
     await st.ping(100);
     await st.ping(100);
-    expect(asked.filter((q) => q.startsWith('CREATE'))).toHaveLength(1);
+    // Two table scripts, each run once: the fights' (server/store.ts) and the play stats' (server/insights.ts).
+    expect(asked.filter((q) => q.startsWith('CREATE'))).toHaveLength(2);
     expect(asked.filter((q) => q === 'SELECT 1')).toHaveLength(2);
   });
 });

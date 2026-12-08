@@ -49,6 +49,10 @@ export class Lobby {
   private gone = new WeakSet<Peer>();
   /** The server is stopping (a deploy): players dropping out of ranked matches don't lose. */
   private stopping = false;
+  /** Who is waiting for a rival in the ranked or quick-match queue, and since when (ms). */
+  private waits = new Map<Peer, { q: 'ranked' | 'quick'; since: number }>();
+  /** Called when a wait ends: paired (matched) or given up. For the play stats (/players). */
+  onWait: (queue: 'ranked' | 'quick', secs: number, matched: boolean) => void = () => {};
 
   /**
    * @param fight the server's fight version. When set, only players on that version can make or join rooms,
@@ -133,6 +137,7 @@ export class Lobby {
           if (this.gone.has(p)) { ranked.leave(p); return; }
           if (!ok) { p.send({ t: 'err', msg: 'Ranked needs this browser to remember you. Reload the page and try again.' }); return; }
           p.send({ t: 'waiting', ranked: true });
+          this.waits.set(p, { q: 'ranked', since: this.now() });
           this.tick();
         }, () => p.send({ t: 'err', msg: 'Ranked is not available right now. Try again in a moment.' }));
         return;
@@ -172,10 +177,12 @@ export class Lobby {
           const r = this.waiting;
           this.waiting = null;
           this.leave(p, false);
+          this.onWait('quick', 0, true); // someone was already waiting: no wait at all
           this.begin(r, p);
         } else if (!this.waiting) {
           this.leave(p, false);
           this.waiting = this.open(p, true, DEFAULT_CFG);
+          this.waits.set(p, { q: 'quick', since: this.now() });
           p.send({ t: 'waiting' });
         }
         return;
@@ -223,7 +230,15 @@ export class Lobby {
     return r;
   }
 
+  private endWait(p: Peer, matched: boolean) {
+    const w = this.waits.get(p);
+    if (!w) return;
+    this.waits.delete(p);
+    this.onWait(w.q, Math.round((this.now() - w.since) / 1000), matched);
+  }
+
   private begin(r: Room, guest: Peer) {
+    this.endWait(r.host, true); this.endWait(guest, true);
     r.guest = guest;
     this.roomOf.set(guest, r);
     const delay = delayFor(r.host.rtt ?? 80, guest.rtt ?? 80);
@@ -258,6 +273,7 @@ export class Lobby {
   }
 
   private leave(p: Peer, tell: boolean) {
+    this.endWait(p, false);
     this.ranked?.leave(p);
     const t = this.tourneyOf.get(p);
     if (t) {

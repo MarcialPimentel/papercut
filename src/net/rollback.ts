@@ -58,6 +58,8 @@ export class Rollback {
   waiting = 0;
   /** Frames re-run after wrong guesses (for the lag readout and tests). */
   rerun = 0;
+  /** Frames spent waiting for the rival in all (the play stats' "stalled"). */
+  stalled = 0;
   desynced = false;
 
   constructor(readonly seat: 0 | 1, readonly delay: number, private send: (m: ToServer) => void, cfg: MatchCfg = DEFAULT_CFG) {
@@ -114,7 +116,7 @@ export class Rollback {
     }
     // Frames with both players' buttons are final.
     while (this.done < F && this.theirs.has(this.done)) this.confirm(this.done, out);
-    if (F - this.done >= MAX_GUESS) { this.waiting++; return false; }
+    if (F - this.done >= MAX_GUESS) { this.waiting++; this.stalled++; return false; }
     this.waiting = 0;
     // Running ahead of the rival: hold back a frame now and then (at most one in 6) so both meet in the middle.
     this.sinceHold++;
