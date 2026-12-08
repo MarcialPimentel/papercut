@@ -30,6 +30,8 @@ COPY src/net/protocol.ts src/net/protocol.ts
 # The rules' source: the server pairs only players whose game was built from the same rules,
 # and re-plays every online fight from the players' inputs (server/referee.ts).
 COPY src/sim src/sim
+# The tutorial's steps: the server checks tutorial reports against them (server/tutorial.ts).
+COPY src/tutorial src/tutorial
 COPY --from=build /app/dist dist
 EXPOSE 8790
 USER node
