@@ -8,6 +8,7 @@ import type { MatchCfg } from '../src/sim/config';
 import type { GuardStyle, InputLog, MatchMode, MatchRecord } from './referee';
 import { PLACEMENT, type Rating } from './rating';
 import type { TutorialRecord } from './tutorial';
+import { MemoryInsights, PgInsights, type Insights } from './insights';
 
 export interface EndlessRecord {
   guard: GuardStyle;
@@ -63,6 +64,8 @@ export const READ_LIMIT = 20000;
 
 export interface Store {
   readonly kind: 'postgres' | 'memory';
+  /** Play stats and feedback notes (server/insights.ts). */
+  readonly insights: Insights;
   /** Make the tables (Postgres). Throws if the database can't be reached. */
   setup(): Promise<void>;
   /** Does the database answer a trivial query within `ms`? */
@@ -101,7 +104,8 @@ export class MemoryStore implements Store {
   readonly runs: (EndlessRow & { at: number; frames: number; player?: string })[] = [];
   readonly players = new Map<string, Player>();
   readonly tutorials: TutorialRow[] = [];
-  constructor(private now: () => number = Date.now) {}
+  readonly insights: MemoryInsights;
+  constructor(private now: () => number = Date.now) { this.insights = new MemoryInsights(now); }
 
   async setup() {}
   async ping() { return true; }
@@ -227,7 +231,8 @@ export interface PgLike { query(text: string, values?: unknown[]): Promise<{ row
 export class PgStore implements Store {
   readonly kind = 'postgres';
   private ready: Promise<void> | null = null;
-  constructor(private pool: PgLike) {}
+  readonly insights: PgInsights;
+  constructor(private pool: PgLike) { this.insights = new PgInsights(pool); }
 
   /** Make the tables on first use; if the database is down, try again on the next call. */
   private init() {
@@ -235,7 +240,7 @@ export class PgStore implements Store {
     return this.ready;
   }
 
-  setup() { return this.init(); }
+  setup() { return this.init().then(() => this.insights.setup()); }
 
   async ping(ms: number) {
     let timer: ReturnType<typeof setTimeout> | undefined;

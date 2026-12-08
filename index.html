@@ -20,6 +20,7 @@
     </div>
     <div class="hud opts fight-only">
       <button class="hbtn" data-sound type="button" aria-expanded="false" aria-controls="soundBox">Sound</button>
+      <button class="hbtn" data-feedback type="button">Feedback</button>
       <button class="hbtn" id="bLeave" type="button">Leave</button>
     </div>
     <div class="hud banner fight-only" id="banner" hidden><div id="bannerText"></div></div>
@@ -193,6 +194,8 @@
           <label>Music <input type="range" id="setMusic" min="0" max="100" step="5"></label>
           <label>Effects <input type="range" id="setSfx" min="0" max="100" step="5"></label>
           <label>Guard <select id="setGuard"><option value="flick">Flick: mouse up / down</option><option value="cursor">Cursor: crosshair vs your waist</option></select></label>
+          <label>Play stats <select id="setStats"><option value="on">Send anonymous play stats</option><option value="off">Don't send</option></select></label>
+          <p class="muted small">Which modes you play, for how long, frame rate and errors, with a random code instead of your name. It helps Marz see what's confusing or slow.</p>
           <p class="muted" id="setNote"></p>
           <button class="mbtn" type="submit">Done</button>
         </form>
@@ -263,6 +266,23 @@
         <p class="muted" id="sideYou"></p>
         <button class="hbtn" id="sideMore" type="button">All Endless runs</button>
       </aside>
+    </div>
+    <div class="hud fbk menu-only"><button class="hbtn" data-feedback type="button">Feedback</button></div>
+    <div class="hud note" id="note" hidden>
+      <form class="note-card" id="noteForm" role="dialog" aria-modal="true" aria-labelledby="noteTitle">
+        <p class="big" id="noteTitle">Send a note</p>
+        <p class="muted">Marz reads every one. The game adds where you are and which build you have, so just say what happened.</p>
+        <div class="note-kinds" role="radiogroup" aria-label="What kind of note">
+          <label><input type="radio" name="kind" value="bug"><span>Bug</span></label>
+          <label><input type="radio" name="kind" value="idea"><span>Idea</span></label>
+          <label><input type="radio" name="kind" value="confusing"><span>Confusing</span></label>
+          <label><input type="radio" name="kind" value="other" checked><span>Other</span></label>
+        </div>
+        <textarea id="noteText" maxlength="1500" rows="6" aria-label="Your note" placeholder="What happened, or what would make it better?"></textarea>
+        <p class="muted small note-count" id="noteCount">0 / 1500</p>
+        <p class="note-msg" id="noteMsg" role="status"></p>
+        <div class="row2"><button class="mbtn red" id="noteSend" type="submit">Send</button><button class="hbtn" id="noteClose" type="button">Close</button></div>
+      </form>
     </div>
     <div class="hud soundbox" id="soundBox" hidden>
       <label>Music <input type="range" id="volMusic" min="0" max="100" step="5"></label>

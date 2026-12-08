@@ -78,7 +78,8 @@ describe('Steam Cloud', () => {
   });
 
   it('every saved key is either synced or deliberately kept on one PC', () => {
-    const LOCAL_ONLY = ['papercut.settings', 'papercut.tuning', 'papercut.sideBoard'];
+    // papercut.install: the play stats' random code stays on one device, so it can't follow a Steam account.
+    const LOCAL_ONLY = ['papercut.settings', 'papercut.tuning', 'papercut.sideBoard', 'papercut.install'];
     const keys = new Set<string>();
     const walk = (dir: string) => {
       for (const f of readdirSync(dir, { withFileTypes: true })) {

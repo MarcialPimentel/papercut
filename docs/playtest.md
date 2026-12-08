@@ -87,6 +87,12 @@ https://papercut.marz.gg/stats shows the numbers from every finished online matc
 - **Flick vs Cursor vs controller:** how often each guard style wins against players using a different one.
 - **Tutorial: where players get stuck:** for each of the 9 steps, how many players reached it, did it, skipped it or left the game there, their failed tries and how long it took. A step with many skips, leaves or failed tries needs a clearer line or hint, or an easier set-up. Look here before changing the tutorial.
 
+## Feedback and play stats
+
+- **Feedback button:** on every screen (bottom left in the menus, next to Sound and Leave in a fight; in a fight press Esc first to free the mouse). Pick Bug, Idea, Confusing or Other, write a line and press Send. Esc or Close shuts it. Ask testers to use it instead of messages: the note arrives with the screen, mode, build and device attached.
+- **Players page:** https://papercut.marz.gg/players (private, with your key; [players.md](players.md)). The feedback inbox, then who plays, who comes back, a new player's path, modes, frame rates on each platform, online lag and errors.
+- **Play stats** can be turned off in Settings → Play stats. What's sent is listed in [players.md](players.md) and [privacy.md](privacy.md).
+
 ## What to report
 
 ## Tuning the fight (T in Practice)
