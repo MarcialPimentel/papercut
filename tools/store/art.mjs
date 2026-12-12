@@ -34,7 +34,7 @@ async function render(name, w, h, cam, { after = 54 } = {}) {
   while ((await state(page)).f[1].alive) await tick(page, 1 / 60);
   await tick(page, 1 / 60, after);
   const file = join(CACHE, `${name}.png`);
-  await page.screenshot({ path: file });
+  await page.screenshot({ path: file, timeout: 300000 }); // 4K in software WebGL can take minutes
   await page.close();
   console.log('rendered', name);
   return `/tools/store/cache/${name}.png`;
