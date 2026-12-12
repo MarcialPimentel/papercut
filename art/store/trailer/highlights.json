@@ -41,7 +41,7 @@
       "name": "exchange", "page": 2, "looks": ["sky.d.waves.folded", "sumi.l.stripes.hamon"],
       "setup": { "x": [-1.5, 1.5], "hp": [80, 80] },
       "kami": [[0, "right"], [6, ""], [8, "dashL"], [9, ""], [40, "right"], [60, "light"], [61, ""], [86, "right"], [92, ""], [93, "light"], [94, ""]],
-      "sumi": [[0, "left"], [6, ""], [10, "light"], [11, ""], [40, "left"], [60, "light"], [61, ""], [84, "low"], [95, ""], [106, "light"], [107, ""]],
+      "sumi": [[0, "left"], [6, ""], [10, "light"], [11, ""], [40, "left"], [60, "light"], [61, ""], [78, "low"], [95, ""], [106, "light"], [107, ""]],
       "frames": 240, "expect": ["whiff:1", "clash", "parry:0", "hit:1"], "show": [[0, 170]],
       "caps": [[0, 40, "Dash out of reach"], [40, 85, "Clash"], [85, 999, "Parry, then riposte"]]
     },
