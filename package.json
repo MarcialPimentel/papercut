@@ -14,6 +14,8 @@
     "start": "tsx server/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "sim": "tsx tools/balance/sim.ts",
+    "balance": "tsx tools/balance/balance.ts",
     "desktop": "vite build && electron .",
     "build:desktop": "vite build && electron-builder --win --linux --publish never",
     "build:desktop:win": "vite build && electron-builder --win --publish never",
