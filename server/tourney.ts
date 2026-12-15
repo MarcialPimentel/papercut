@@ -2,6 +2,7 @@
 // The two fighters play an ordinary online match; everyone else in the room gets both players'
 // inputs and watches it live. The server's own re-play of each fight decides who goes through.
 
+import { maskName, maskNames } from './hiddenNames';
 import { leadOf } from './lead';
 import { BYE_SLOT, cleanName, delayFor, type BracketMatch, type ToClient } from '../src/net/protocol';
 import type { MatchCfg } from '../src/sim/config';
@@ -219,19 +220,21 @@ export class Tourney {
     });
     this.ref = ref;
     this.sendBracket();
+    // The match record keeps the names as they are; everyone is sent the same list, hidden names masked.
+    const shown = maskNames(names);
     for (const p of this.live) {
       const seat = p === fs[0] ? 0 : p === fs[1] ? 1 : -1;
-      p.peer.send({ t: 'match', seat, delay, cfg: this.cfg, names, code: this.code, looks });
+      p.peer.send({ t: 'match', seat, delay, cfg: this.cfg, names: shown, code: this.code, looks });
     }
   }
 
   private sendLobby() {
-    const names = this.live.map((p) => p.name);
+    const names = maskNames(this.live.map((p) => p.name));
     this.live.forEach((p, you) => p.peer.send({ t: 'lobby', code: this.code, names, you, host: you === 0, cfg: this.cfg }));
   }
 
   sendBracket() {
-    const names = this.players.map((p) => p.name + (p.gone ? ' (left)' : ''));
+    const names = this.players.map((p) => maskName(p.name) + (p.gone ? ' (left)' : ''));
     const rounds = this.rounds.map((r) => r.map(({ a, b, winner, forfeit }) => ({ a, b, winner, forfeit })));
     for (const p of this.live) {
       p.peer.send({ t: 'bracket', names, rounds, current: this.current, champion: this.champion, you: this.players.indexOf(p), restart: this.canRestart(p.peer) });
