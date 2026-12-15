@@ -20,7 +20,7 @@ import { Lobby, type Peer } from './lobby';
 import { page, readFilter, summarize } from './stats';
 import { Ranked, playerId, rankInfo, tokenOk } from './ranked';
 import { cleanName } from './tourney';
-import { boardTop } from './hiddenNames';
+import { boardTop, maskRank, servedReplay, servedReplays } from './hiddenNames';
 import { BOARD_SIZE, PERIODS, REPLAYS, openStore, type Period } from './store';
 import type { ToServer } from '../src/net/protocol';
 
@@ -243,8 +243,8 @@ async function rankedBoard(req: IncomingMessage, res: ServerResponse) {
   const top = await store.rankedTop(BOARD_SIZE);
   const me = pid ? await store.player(pid) : null;
   json(res, 200, {
-    top: top.map((p) => ({ ...rankInfo(p), you: p.id === pid })),
-    you: me ? { ...rankInfo(me), place: await store.rankedPlace(me.id) } : null,
+    top: top.map((p) => ({ ...maskRank(rankInfo(p)), you: p.id === pid })),
+    you: me ? { ...maskRank(rankInfo(me)), place: await store.rankedPlace(me.id) } : null,
   });
 }
 
@@ -252,7 +252,7 @@ async function rankedBoard(req: IncomingMessage, res: ServerResponse) {
 async function replayList(req: IncomingMessage, res: ServerResponse) {
   const body = (await readJson(req, 4096)) as Record<string, unknown> | null;
   if (!body || !tokenOk(body.id)) return json(res, 400, { error: 'no player' });
-  json(res, 200, { fight: FIGHT, list: await store.replaysOf(playerId(body.id), REPLAYS) });
+  json(res, 200, { fight: FIGHT, list: servedReplays(await store.replaysOf(playerId(body.id), REPLAYS)) });
 }
 
 /** One fight to play back: /api/replay?n=123. */
@@ -260,7 +260,7 @@ async function replayOne(req: IncomingMessage, res: ServerResponse) {
   const n = Number(new URL(req.url || '/', 'http://x').searchParams.get('n'));
   const r = Number.isSafeInteger(n) && n > 0 ? await store.replay(n) : null;
   if (!r) return json(res, 404, { error: 'That replay is gone.' });
-  json(res, 200, r);
+  json(res, 200, servedReplay(r));
 }
 
 async function statsPage(req: IncomingMessage, res: ServerResponse, json: boolean) {

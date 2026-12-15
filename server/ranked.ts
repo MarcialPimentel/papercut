@@ -6,6 +6,7 @@
 
 import { createHash } from 'node:crypto';
 import { cleanName } from './tourney';
+import { maskRank } from './hiddenNames';
 import { START, badge, rate } from './rating';
 import type { Player, Store } from './store';
 import type { RankInfo, ToClient } from '../src/net/protocol';
@@ -28,6 +29,7 @@ export const playerId = (token: string) => createHash('sha256').update('papercut
 /** A token from the browser: 32 hex characters (128 random bits). */
 export const tokenOk = (t: unknown): t is string => typeof t === 'string' && /^[0-9a-f]{32}$/.test(t);
 
+/** A player's rank with the name as stored (the match record keeps it); mask it with maskRank before sending. */
 export function rankInfo(p: Player): RankInfo {
   return { name: p.name, ...badge(p) };
 }
@@ -77,7 +79,7 @@ export class Ranked {
     if (!tokenOk(token)) return;
     peer.pid = playerId(token);
     const p = await this.load(peer.pid);
-    peer.send({ t: 'rank', you: rankInfo(p) });
+    peer.send({ t: 'rank', you: maskRank(rankInfo(p)) });
   }
 
   /** Join the ranked queue. Returns false if the player hasn't said who they are. */
@@ -133,7 +135,7 @@ export class Ranked {
       save.finally(() => this.saving.delete(save));
     }
     [a, b].forEach((p, i) => seats[i].send({
-      t: 'ranked', won: winner === i, why, delta: Math.round(p.rating) - before[i], you: rankInfo(p),
+      t: 'ranked', won: winner === i, why, delta: Math.round(p.rating) - before[i], you: maskRank(rankInfo(p)),
     }));
   }
 }

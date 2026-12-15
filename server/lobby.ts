@@ -1,6 +1,7 @@
 // Pairs players into rooms (1v1 or tournament) and relays their inputs. The server's referee steps
 // the same fight alongside the players to read the result and count what happened (see referee.ts).
 
+import { maskNames, maskRank } from './hiddenNames';
 import { leadOf } from './lead';
 import { CODE_LENGTH, CODE_LETTERS, cleanLook, cleanName, delayFor, normalizeCode, type RankInfo, type ToClient, type ToServer } from '../src/net/protocol';
 import { DEFAULT_CFG, cleanCfg, type MatchCfg } from '../src/sim/config';
@@ -244,7 +245,7 @@ export class Lobby {
     const delay = delayFor(r.host.rtt ?? 80, guest.rtt ?? 80);
     const mode = r.ranked ? 'ranked' : r.quick ? 'quick' : 'room';
     const a = r.ranked && this.ranked?.info(r.host), b = r.ranked && this.ranked?.info(guest);
-    const extra = a && b ? { ranks: [a, b] as [RankInfo, RankInfo] } : {};
+    const extra = a && b ? { ranks: [maskRank(a), maskRank(b)] as [RankInfo, RankInfo] } : {};
     const looks: [string, string] = [r.host.look ?? '', guest.look ?? ''];
     // Ranked names come from the ranked record (it fills in a Ronin name); otherwise the names the players sent.
     const names: [string, string] = a && b ? [a.name, b.name] : [r.host.name || 'Kami', guest.name || 'Sumi'];
@@ -255,8 +256,10 @@ export class Lobby {
       if (rec.winner === 0 || rec.winner === 1) this.settle(r, rec.winner, 'match');
     });
     r.ref = ref;
-    r.host.send({ t: 'start', seat: 0, delay, code: r.code, cfg: r.cfg, looks, names, ...extra });
-    guest.send({ t: 'start', seat: 1, delay, code: r.code, cfg: r.cfg, looks, names, ...extra });
+    // The match record keeps the names as they are; both seats are sent the same list, hidden names masked.
+    const shown = maskNames(names);
+    r.host.send({ t: 'start', seat: 0, delay, code: r.code, cfg: r.cfg, looks, names: shown, ...extra });
+    guest.send({ t: 'start', seat: 1, delay, code: r.code, cfg: r.cfg, looks, names: shown, ...extra });
   }
 
   /**
