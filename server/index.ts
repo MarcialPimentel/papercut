@@ -20,6 +20,7 @@ import { Lobby, type Peer } from './lobby';
 import { page, readFilter, summarize } from './stats';
 import { Ranked, playerId, rankInfo, tokenOk } from './ranked';
 import { cleanName } from './tourney';
+import { boardTop } from './hiddenNames';
 import { BOARD_SIZE, PERIODS, REPLAYS, openStore, type Period } from './store';
 import type { ToServer } from '../src/net/protocol';
 
@@ -230,7 +231,7 @@ async function leaderboard(req: IncomingMessage, res: ServerResponse) {
   const you = pid ? await store.place(pid, period) : null;
   json(res, 200, {
     period,
-    top: top.map((r) => ({ name: r.name || 'Ronin', bots: r.bots, secs: Math.round(r.frames / 60), you: r.player === pid })),
+    top: boardTop(top, pid),
     you,
   });
 }
