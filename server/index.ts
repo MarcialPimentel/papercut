@@ -19,8 +19,7 @@ import { dbStatus, prepare } from './health';
 import { Lobby, type Peer } from './lobby';
 import { page, readFilter, summarize } from './stats';
 import { Ranked, playerId, rankInfo, tokenOk } from './ranked';
-import { cleanName } from './tourney';
-import { boardTop, maskRank, servedReplay, servedReplays } from './hiddenNames';
+import { boardTop, entryName, maskRank, servedReplay, servedReplays } from './hiddenNames';
 import { BOARD_SIZE, PERIODS, REPLAYS, openStore, type Period } from './store';
 import type { ToServer } from '../src/net/protocol';
 
@@ -131,7 +130,7 @@ async function endlessReport(req: IncomingMessage, res: ServerResponse) {
     // If the player can't be loaded, keep the run but leave their name alone (never save over a row we couldn't read).
     const p = await ranked.load(pid).catch(() => null);
     if (p) {
-      p.name = cleanName(claim.name, p.name);
+      p.name = entryName(claim.name, p.name);
       await store.savePlayer(p).catch(saveError('a player'));
     }
   }

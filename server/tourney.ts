@@ -2,7 +2,7 @@
 // The two fighters play an ordinary online match; everyone else in the room gets both players'
 // inputs and watches it live. The server's own re-play of each fight decides who goes through.
 
-import { maskName, maskNames } from './hiddenNames';
+import { entryName, maskName, maskNames } from './hiddenNames';
 import { leadOf } from './lead';
 import { BYE_SLOT, cleanName, delayFor, type BracketMatch, type ToClient } from '../src/net/protocol';
 import type { MatchCfg } from '../src/sim/config';
@@ -53,14 +53,14 @@ export class Tourney {
   indexOf(peer: TPeer) { return this.players.findIndex((p) => p.peer === peer && !p.gone); }
 
   add(peer: TPeer, name: unknown) {
-    this.players.push({ peer, name: cleanName(name, `Player ${this.players.length + 1}`), gone: false });
+    this.players.push({ peer, name: entryName(name, `Player ${this.players.length + 1}`), gone: false });
     this.sendLobby();
   }
 
   rename(peer: TPeer, name: unknown) {
     const i = this.indexOf(peer);
     if (i < 0 || this.started) return;
-    this.players[i].name = cleanName(name, this.players[i].name);
+    this.players[i].name = entryName(name, this.players[i].name);
     this.sendLobby();
   }
 

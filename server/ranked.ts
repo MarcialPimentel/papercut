@@ -5,8 +5,7 @@
 // re-play of the fight (referee.ts), never from what a browser says.
 
 import { createHash } from 'node:crypto';
-import { cleanName } from './tourney';
-import { maskRank } from './hiddenNames';
+import { entryName, maskRank } from './hiddenNames';
 import { START, badge, rate } from './rating';
 import type { Player, Store } from './store';
 import type { RankInfo, ToClient } from '../src/net/protocol';
@@ -86,7 +85,7 @@ export class Ranked {
   async join(peer: RankedPeer, name: unknown): Promise<boolean> {
     if (!peer.pid) return false;
     const p = await this.load(peer.pid);
-    p.name = cleanName(name, p.name);
+    p.name = entryName(name, p.name);
     this.leave(peer);
     this.queue.push({ peer, since: this.now() });
     return true;
