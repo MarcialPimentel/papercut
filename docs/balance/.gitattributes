@@ -1,0 +1,2 @@
+# The baseline must match `npm run balance` byte for byte, so keep its line endings as written on every OS.
+*.md text eol=lf
