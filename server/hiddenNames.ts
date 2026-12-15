@@ -8,8 +8,14 @@ import { cleanName, type RankInfo } from '../src/net/protocol';
 import { isBlockedName } from './nameFilter';
 import type { BoardRow, ReplayData, ReplayRow } from './store';
 
-/** What a hidden (or empty) name shows as: the server's usual fallback. */
-export const MASK = 'Ronin';
+/**
+ * What a hidden or blocked name shows as, wherever it is served, and what a blocked name is replaced
+ * by where it is set. Marz, 2026-12-15: "make fallback \"Rogue Ronin\"". 11 characters (NAME_MAX is 14).
+ */
+export const MASK = 'Rogue Ronin';
+
+/** What an empty name shows as on the Endless board: the server's usual fallback, unchanged. */
+export const EMPTY_NAME = 'Ronin';
 
 /**
  * SHA-256 (hex) of each hidden name's UTF-8 bytes after trim() and toLowerCase().
@@ -24,9 +30,9 @@ export function nameHash(name: string): string {
   return createHash('sha256').update(name.trim().toLowerCase(), 'utf8').digest('hex');
 }
 
-/** The name shown on the board: the mask when empty or hidden, otherwise the name as stored. */
+/** The name shown on the board: "Ronin" when empty, the mask when hidden, otherwise the name as stored. */
 export function shownName(name: string, hidden: readonly string[] = HIDDEN_NAME_HASHES): string {
-  if (!name) return MASK;
+  if (!name) return EMPTY_NAME;
   return isBlockedName(name, hidden) ? MASK : name;
 }
 
@@ -67,17 +73,18 @@ export function servedReplay(r: ReplayData, hidden: readonly string[] = HIDDEN_N
 
 /**
  * What happens when a player sets a blocked name. 'replace': the name is silently replaced by the
- * fallback the server already uses at that place, and the player is told nothing (recommended,
- * Questions for Marz, 2). A revision to "reject with a short message" changes only this and entryName.
+ * mask ("Rogue Ronin") and the player is told nothing (Marz, 2026-12-15: "A"). A revision to
+ * "reject with a short message" changes only this and entryName.
  */
 export const ON_BLOCKED_ENTRY: 'replace' = 'replace';
 
 /**
  * A name as the server keeps it when a player sets or sends one: cleaned like any name (cleanName),
- * and a blocked one replaced by `fallback`, the place's usual fallback ('' for Kami / Sumi in a fight,
- * "Player 3" joining a tournament, the name already kept for a rename, Ranked or the Endless board).
+ * and a blocked one replaced by the mask ("Rogue Ronin"). `fallback` is the place's usual fallback for
+ * an empty name, unchanged ('' for Kami / Sumi in a fight, "Player 3" joining a tournament, the name
+ * already kept for a rename, Ranked or the Endless board).
  */
 export function entryName(x: unknown, fallback: string): string {
   const name = cleanName(x, fallback);
-  return name !== fallback && isBlockedName(name) ? fallback : name;
+  return name !== fallback && isBlockedName(name) ? MASK : name;
 }

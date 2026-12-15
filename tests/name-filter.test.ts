@@ -5,7 +5,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MASK, boardTop, entryName, maskName, maskNames, maskRank, servedReplay, servedReplays, shownName } from '../server/hiddenNames';
+import { EMPTY_NAME, MASK, boardTop, entryName, maskName, maskNames, maskRank, servedReplay, servedReplays, shownName } from '../server/hiddenNames';
 import { isBlockedName, isListedName, nameWordsOf, tierWords } from '../server/nameFilter';
 import { ALLOWED, STRICTNESS, SUFFIXES, TIERS } from '../server/nameWords';
 import { Lobby, type Peer } from '../server/lobby';
@@ -247,14 +247,19 @@ describe('every listed word and disguise is blocked', () => {
     expect(kept).toEqual([]);
   }, 60000);
 
-  it('replaced with the usual fallback for each place', async () => {
+  it('replaced with "Rogue Ronin" at every place (Marz, 2026-12-15)', async () => {
     const name = cap(ACTIVE.whole[0]);
-    const [lobby, join, rename, rankedJoin, endless] = await Promise.all(ENTRIES.map(([, enter]) => enter(name)));
-    expect(lobby).toBe('Kami');
-    expect(join).toBe('Player 2');
-    expect(rename).toBe('Ana');
-    expect(rankedJoin).toMatch(/^Ronin [0-9A-F]{4}$/);
-    expect(endless).toBe('Ronin ABCD');
+    const got = await Promise.all(ENTRIES.map(([, enter]) => enter(name)));
+    expect(got).toEqual(ENTRIES.map(() => 'Rogue Ronin'));
+  });
+
+  it('"Rogue Ronin" is a valid name: within the length limit, kept as typed, never blocked or masked', async () => {
+    expect(MASK).toBe('Rogue Ronin');
+    expect(MASK.length).toBeLessThanOrEqual(NAME_MAX);
+    expect(cleanName(MASK, '')).toBe(MASK);
+    expect(isBlockedName(MASK)).toBe(false);
+    for (const [where, serve] of SURFACES) expect(serve(MASK), where).toBe(MASK);
+    for (const [where, enter] of ENTRIES) expect(await enter(MASK), where).toBe(MASK);
   });
 });
 
@@ -280,11 +285,20 @@ describe('everyday names are never blocked', () => {
     expect(wrong).toEqual([]);
   });
 
-  it('an empty name keeps its own fallback', () => {
-    expect(shownName('')).toBe(MASK);
+  it('an empty name keeps its own fallback, not the mask', async () => {
+    expect(shownName('')).toBe('Ronin');
+    expect(EMPTY_NAME).toBe('Ronin');
+    expect(boardTop([{ player: 'p', name: '', bots: 1, frames: 60 }], undefined)[0].name).toBe('Ronin');
     expect(maskName('')).toBe('');
     expect(entryName('', 'Kami')).toBe('Kami');
     expect(entryName('<>', '')).toBe('');
+    expect(entryName('', 'Player 3')).toBe('Player 3');
+    expect(entryName('', 'Ronin ABCD')).toBe('Ronin ABCD');
+    const [lobby, join, , rankedJoin, endless] = await Promise.all(ENTRIES.map(([, enter]) => enter('')));
+    expect(lobby).toBe('Kami');
+    expect(join).toBe('Player 2');
+    expect(rankedJoin).toMatch(/^Ronin [0-9A-F]{4}$/);
+    expect(endless).toBe('Ronin ABCD');
   });
 });
 

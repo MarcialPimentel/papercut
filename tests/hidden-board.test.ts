@@ -14,14 +14,14 @@ const run = (player: string, bots: number, frames: number) => ({ guard: 'flick' 
 const fighter = (id: string, name: string) => ({ id, name, rating: 1500, rd: 350, vol: 0.06, games: 0, wins: 0 });
 
 describe('hiding one name on the Endless leaderboard', () => {
-  it('shows a hidden name as Ronin, ignoring case and spaces, and leaves other names alone', () => {
+  it('shows a hidden name as Rogue Ronin, ignoring case and spaces, and leaves other names alone', () => {
     expect(nameHash('  HIDDEN ninja ')).toBe(HIDDEN[0]);
-    expect(shownName(STAND_IN, HIDDEN)).toBe('Ronin');
-    expect(shownName('  hIdDeN NINJA  ', HIDDEN)).toBe('Ronin');
+    expect(shownName(STAND_IN, HIDDEN)).toBe('Rogue Ronin');
+    expect(shownName('  hIdDeN NINJA  ', HIDDEN)).toBe('Rogue Ronin');
     expect(shownName('Hidden Ninja 2', HIDDEN)).toBe('Hidden Ninja 2');
     expect(shownName('Ann', HIDDEN)).toBe('Ann');
-    expect(shownName('', HIDDEN)).toBe('Ronin');
-    expect(MASK).toBe('Ronin');
+    expect(shownName('', HIDDEN)).toBe('Ronin'); // an empty name keeps the usual fallback
+    expect(MASK).toBe('Rogue Ronin');
   });
 
   it('keeps the record, its rank, bots and time; only the served name changes', async () => {
@@ -37,7 +37,7 @@ describe('hiding one name on the Endless leaderboard', () => {
       const served = boardTop(rows, 'h', HIDDEN);
       expect(served).toEqual([
         { name: 'Ann', bots: 12, secs: 500, you: false },
-        { name: 'Ronin', bots: 5, secs: 49, you: true },
+        { name: 'Rogue Ronin', bots: 5, secs: 49, you: true },
         { name: 'Cy', bots: 2, secs: 10, you: false },
       ]);
       expect(JSON.stringify(served).toLowerCase()).not.toContain('hidden ninja');
