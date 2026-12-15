@@ -156,3 +156,126 @@ means a different fight somewhere in that section.
 | Everything | 10,600 | `e7a3ed85` |
 
 To watch one match round by round: `npm run sim -- --seed <n>` (see `docs/balance/README.md`).
+
+## Computer fighter
+
+The computer fighter (`src/cpu/cpu.ts`, every number it plays by in `src/cpu/profile.ts`) is meant to play like a
+person, not like the Endless bot. It sees only what a player sees (both fighters, their guards and wind-ups, health,
+the clock), and its view of its rival is 220 ms old: a person's reaction time. Its dice come only from its seed.
+It is not in the game: nothing on screen uses it yet. Here it plays itself (standard rules, best of 5), the Endless
+bot as the player, and the old bot. The old bot column is the bot in the sections above: level 2 against itself and,
+in Endless, level 2 as the player.
+
+**Live play** is `/api/stats` on papercut.marz.gg as fetched 2026-12-15 22:02 UTC (build c8d06eb): 75 matches, 301 rounds and
+42 Endless runs, all from a handful of players. That sample is small and its ranges are wide.
+
+**Fitted or emerged.** Only two numbers were set by looking at live play: the share of attacks that are heavies and
+the share of heavies it feints (the two "fitted" rows). Everything else, round length, how rounds end, Endless
+depth and fairness included, comes out of how it plays. The two fitted numbers were set on other master seeds (1, 2
+and 3), never on this report's seed (20261215). One behaviour, throwing a heavy only from outside a light's reach, was
+added after the tuning seeds showed far too many counter cuts on wind-ups; it uses the rule's plain value (0 m), not a sweep.
+
+| Row | Old bot | Computer fighter | Live | Closer to live than the old bot? | Fitted or emerged |
+|---|---|---|---|---|---|
+| Lights per heavy (both seats) | 0.82 (0.81–0.82) | 8.22 (8.09–8.35) | 8.74 (7.94–9.54)† | yes | fitted |
+| Feints, share of heavies | 37.4% (37.1–37.7) | 7.5% (7.1–7.9) | 7.8% (5.8–10.5)† | yes | fitted |
+| Fighting time per round, mean (s) | 20.3 (20.0–20.5) | 4.8 (4.8–4.9) | 9.5 (range not recorded live) | yes | emerged |
+| Fighting time per round, median (s) | 18.2 (17.9–18.6) | 4.6 (4.5–4.7) | not recorded live | – | emerged |
+| Rounds per match (best of 5) | 4.12 (4.10–4.15) | 4.13 (4.10–4.15) | 4.01 (range not recorded live) | **no** | emerged |
+| Rounds ending on a counter cut on a heavy's wind-up | 57.1% (56.2–57.9) | 48.2% (47.3–49.1) | 22.6% (18.2–27.6)† | yes | emerged |
+| Rounds ending on a counter cut after a miss | 0.0% (0.0–0.0) | 16.5% (15.8–17.1) | 4.3% (2.5–7.2)† | **no** | emerged |
+| Rounds ending on a slash K.O. (light, heavy or riposte) | 42.1% (41.3–43.0) | 35.2% (34.4–36.1) | 72.8% (67.5–77.5)† | **no** | emerged |
+| Rounds ending on time | 0.7% (0.6–0.9) | 0.0% (0.0–0.0) | 0.0% (0.0–1.3)† | yes | emerged |
+| Rounds ending in a double K.O. | 0.1% (0.0–0.1) | 0.1% (0.1–0.2) | 0.3% (0.1–1.9)† | same | emerged |
+| Endless: bots cut, median | 1 (0–1) | 3 (3–4) | 3 (somewhere in 0–4)‡ | yes | emerged |
+| Endless: runs that cut 4 bots or fewer | 99.3% (97.8–99.7) | 65.0% (60.2–69.5) | 73.8% (58.9–84.7) | yes | emerged |
+| Matches won by Kami (left seat) | 49.8% (48.0–51.6) | 51.6% (49.8–53.4) | 40.0% (29.7–51.3) | judged against 50%: old bot even, computer fighter even, live even | emerged |
+| Mirror pairs that play out exactly mirrored | 500 of 500 | 500 of 500 | – | – | emerged |
+| Per player per match: lights | 13.27 (13.06–13.48) | 26.22 (25.87–26.58) | 29.83 | yes | emerged |
+| Per player per match: heavies | 16.25 (16.02–16.48) | 3.19 (3.15–3.23) | 3.41 | yes | emerged |
+| Per player per match: ripostes | 0.11 (0.10–0.12) | 0.22 (0.21–0.23) | 2.29 | yes | emerged |
+| Per player per match: parries | 0.41 (0.40–0.43) | 0.22 (0.21–0.23) | 2.42 | **no** | emerged |
+| Per player per match: blocks | 12.18 (11.96–12.40) | 1.57 (1.53–1.61) | 2.86 | yes | emerged |
+| Per player per match: jumps | 0.00 (0.00–0.00) | 0.46 (0.44–0.47) | 1.09 | yes | emerged |
+| Per player per match: dashes | 0.00 (0.00–0.00) | 1.44 (1.41–1.47) | 8.07 | yes | emerged |
+| Light slashes that land | 41.6% (41.2–41.9) | 39.6% (39.4–39.9) | 34.2% (32.8–35.6)† | yes | emerged |
+| Light slashes that miss | 0.0% (0.0–0.0) | 30.1% (29.8–30.3) | 33.8% (32.5–35.2)† | yes | emerged |
+| Heavy slashes that miss (feints left out) | 0.0% (0.0–0.0) | 15.3% (14.8–15.8) | 47.2% (42.8–51.8)† | yes | emerged |
+
+Closer to live than the old bot on 16 of 21 rows that have all three numbers. Ranges are 95%. The
+lights-per-heavy range treats each match as one sample. Standard matches: 3,000 old bot, 3,000 computer fighter.
+Endless runs: 400 old bot, 400 computer fighter.
+
+† Counting noise only. The live totals pool every match from a few players and the page keeps no per-match counts,
+so the true live range is wider than shown.
+
+‡ The live page keeps Endless runs in buckets of five (0–4, 5–9, …) and its median is the upper middle run; with 31
+of 42 runs in 0–4, a 95% range for the median lies somewhere inside 0–4. The summary at the top compares "before
+bot 5" (3 bots or fewer cut) with the live 31 of 42, which counts runs that cut 4 or fewer; this table uses the live
+page's own cut-off for every column.
+
+### How rounds end, every finish
+
+| Finish | Old bot (12,373 rounds) | Computer fighter (12,380 rounds) |
+|---|---|---|
+| Counter cut on a heavy's wind-up | 57.1% (56.2–57.9) | 48.2% (47.3–49.1) |
+| Counter cut after a miss | 0.0% (0.0–0.0) | 16.5% (15.8–17.1) |
+| Heavy slash K.O. | 27.3% (26.6–28.1) | 9.7% (9.2–10.2) |
+| Light slash K.O. | 14.0% (13.4–14.6) | 23.7% (22.9–24.4) |
+| Riposte K.O. | 0.8% (0.7–1.0) | 1.8% (1.6–2.1) |
+| Time (more health left) | 0.7% (0.5–0.8) | 0.0% (0.0–0.0) |
+| Time, level on health (draw round) | 0.0% (0.0–0.1) | 0.0% (0.0–0.0) |
+| Double K.O. (draw round) | 0.1% (0.0–0.1) | 0.1% (0.1–0.2) |
+
+Live play only splits rounds into K.O., counter cut on a wind-up, counter cut after a miss, time and double K.O.
+
+### Against the old bot
+
+300 matches per level, the computer fighter alternately as Kami and as Sumi. Not tuned for: this only shows where it sits.
+
+| Old bot level | Computer fighter won (95% range) |
+|---:|---|
+| 0 | 99.3% (97.6–99.8) |
+| 2 | 100.0% (98.7–100.0) |
+| 6 | 90.7% (86.8–93.5) |
+
+### Endless, computer fighter as the player (400 runs)
+
+Mean 4.23 ± 0.36 bots cut, best 20. Bots cut:
+
+```
+  0 |   43 ############################
+  1 |   61 ########################################
+  2 |   51 #################################
+  3 |   59 #######################################
+  4 |   46 ##############################
+  5 |   16 ##########
+  6 |   30 ####################
+  7 |   28 ##################
+  8 |   19 ############
+  9 |   14 #########
+ 10 |    3 ##
+ 11 |    6 ####
+ 12 |    7 #####
+ 13 |    5 ###
+ 14 |    5 ###
+ 15 |    2 #
+ 16 |    1 #
+ 17 |    1 #
+ 18 |    2 #
+ 19 |    0 
+ 20 |    1 #
+```
+
+### Check the computer fighter's numbers
+
+| Section | Matches | Fingerprint |
+|---|---:|---|
+| Computer fighter vs itself | 3,000 | `6038db5b` |
+| Computer fighter mirror check | 1,000 | `28aa972a` |
+| Computer fighter in Endless | 400 | `fe28b803` |
+| Computer fighter vs the old bot | 900 | `15c3b8c9` |
+| Everything above | 5,300 | `b103d3ce` |
+
+To watch it: `npm run sim -- --cpu --seed <n>` (one match round by round), `--endless` for an Endless run, and
+`--sumi-level <L>` to have it face the old bot.
