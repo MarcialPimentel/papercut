@@ -81,7 +81,7 @@ describe('hiding one name on the Ranked board and in rank messages', () => {
     await store.savePlayer(fighter('c', 'Cy', 1500));
     const top = await store.rankedTop(10);
     const served = top.map((p) => ({ ...maskRank(rankInfo(p)), you: p.id === 'h' }));
-    expect(served.map((r) => r.name)).toEqual(['Ann', 'Ronin', 'Cy']);
+    expect(served.map((r) => r.name)).toEqual(['Ann', 'Rogue Ronin', 'Cy']);
     // Everything but the name is exactly what the unmasked rank says.
     top.forEach((p, i) => expect({ ...served[i], name: p.name, you: undefined }).toEqual({ ...rankInfo(p), you: undefined }));
     expect(served[1].you).toBe(true);
@@ -111,18 +111,18 @@ describe('hiding one name on the Ranked board and in rank messages', () => {
     lobby.message(h, { t: 'hello', guard: 'flick', id: TOKEN_H });
     lobby.message(b, { t: 'hello', guard: 'pad', id: TOKEN_B });
     await flush();
-    expect(h.last('rank').you.name).toBe('Ronin');
+    expect(h.last('rank').you.name).toBe('Rogue Ronin');
     expect(b.last('rank').you.name).toBe('Bo');
-    expect(h.last('rank').you).toEqual({ ...rankInfo(fighter(hid, STAND_IN)), name: 'Ronin' });
+    expect(h.last('rank').you).toEqual({ ...rankInfo(fighter(hid, STAND_IN)), name: 'Rogue Ronin' });
 
     lobby.message(h, { t: 'ranked', name: STAND_IN, look: '' });
     lobby.message(b, { t: 'ranked', name: 'Bo', look: '' });
     await flush();
     lobby.tick();
     const sh = h.last('start'), sb = b.last('start');
-    expect(sh.names).toEqual(['Ronin', 'Bo']);
+    expect(sh.names).toEqual(['Rogue Ronin', 'Bo']);
     expect(sb.names).toEqual(sh.names);
-    expect(sh.ranks!.map((r) => r.name)).toEqual(['Ronin', 'Bo']);
+    expect(sh.ranks!.map((r) => r.name)).toEqual(['Rogue Ronin', 'Bo']);
     expect(sb.ranks).toEqual(sh.ranks);
     noStandIn(h.inbox); noStandIn(b.inbox);
 
@@ -133,7 +133,7 @@ describe('hiding one name on the Ranked board and in rank messages', () => {
     expect(records).toHaveLength(1);
     expect(records[0].names).toEqual([STAND_IN, 'Bo']);
     const rh = h.last('ranked'), rb = b.last('ranked');
-    expect(rh.you.name).toBe('Ronin');
+    expect(rh.you.name).toBe('Rogue Ronin');
     expect(rb.you.name).toBe('Bo');
     noStandIn(h.inbox);
     // Ratings moved the same way they would for any name, and the player's saved name is untouched.
@@ -165,14 +165,14 @@ describe('hiding one name in replays', () => {
       const stored = await store.replaysOf(playerId(token), 20);
       expect(stored[0].names).toEqual([STAND_IN, 'Bo']);
       const list = servedReplays(stored);
-      expect(list).toEqual([{ ...stored[0], names: ['Ronin', 'Bo'] }]);
+      expect(list).toEqual([{ ...stored[0], names: ['Rogue Ronin', 'Bo'] }]);
       noStandIn(list);
     }
     const [row] = await store.replaysOf(playerId(TOKEN_B), 20);
     const raw = (await store.replay(row.n))!;
     const one = servedReplay(raw);
-    expect(one.names).toEqual(['Ronin', 'Bo']);
-    expect(one).toEqual({ ...raw, names: ['Ronin', 'Bo'] });
+    expect(one.names).toEqual(['Rogue Ronin', 'Bo']);
+    expect(one).toEqual({ ...raw, names: ['Rogue Ronin', 'Bo'] });
     expect(one.inputs).toEqual(raw.inputs);
     noStandIn(one);
     // Nothing stored changed, and the served replay plays back to the same end as the live fight.
@@ -201,8 +201,8 @@ describe('hiding one name in the names sent for fights', () => {
     lobby.message(b, { t: 'hello', guard: 'pad' });
     lobby.message(h, { t: 'quick', name: STAND_IN, look: '' });
     lobby.message(b, { t: 'quick', name: 'Bo', look: '' });
-    expect(h.last('start').names).toEqual(['Ronin', 'Bo']);
-    expect(b.last('start').names).toEqual(['Ronin', 'Bo']);
+    expect(h.last('start').names).toEqual(['Rogue Ronin', 'Bo']);
+    expect(b.last('start').names).toEqual(['Rogue Ronin', 'Bo']);
     noStandIn(h.inbox); noStandIn(b.inbox);
     playOut(lobby, h, b);
     expect(records[0].names).toEqual([STAND_IN, 'Bo']);
@@ -213,8 +213,8 @@ describe('hiding one name in the names sent for fights', () => {
     const a = new FakePeer(), h = new FakePeer();
     lobby.message(a, { t: 'host', name: 'Ann' });
     lobby.message(h, { t: 'join', code: a.last('room').code, name: '  hidden NINJA ' });
-    expect(a.last('start').names).toEqual(['Ann', 'Ronin']);
-    expect(h.last('start').names).toEqual(['Ann', 'Ronin']);
+    expect(a.last('start').names).toEqual(['Ann', 'Rogue Ronin']);
+    expect(h.last('start').names).toEqual(['Ann', 'Rogue Ronin']);
 
     const x = new FakePeer(), y = new FakePeer();
     lobby.message(x, { t: 'host' });
@@ -230,18 +230,18 @@ describe('hiding one name in the names sent for fights', () => {
     const code = ps[0].last('lobby').code;
     lobby.message(ps[1], { t: 'join', code, name: STAND_IN });
     lobby.message(ps[2], { t: 'join', code, name: 'Cy' });
-    for (const p of ps) expect(p.last('lobby').names).toEqual(['Ana', 'Ronin', 'Cy']);
+    for (const p of ps) expect(p.last('lobby').names).toEqual(['Ana', 'Rogue Ronin', 'Cy']);
     // A rename in the lobby to the hidden name is masked too.
     lobby.message(ps[2], { t: 'name', name: 'HIDDEN NINJA' });
-    for (const p of ps) expect(p.last('lobby').names).toEqual(['Ana', 'Ronin', 'Ronin']);
+    for (const p of ps) expect(p.last('lobby').names).toEqual(['Ana', 'Rogue Ronin', 'Rogue Ronin']);
     lobby.message(ps[2], { t: 'name', name: 'Cy' });
     lobby.message(ps[0], { t: 'begin' });
     while (queue.length) queue.shift()!();
     for (const p of ps) {
       const br = p.last('bracket');
-      expect([...br.names].sort()).toEqual(['Ana', 'Cy', 'Ronin']);
+      expect([...br.names].sort()).toEqual(['Ana', 'Cy', 'Rogue Ronin']);
       const m = p.last('match');
-      if (m) for (const n of m.names) expect(['Ana', 'Cy', 'Ronin']).toContain(n);
+      if (m) for (const n of m.names) expect(['Ana', 'Cy', 'Rogue Ronin']).toContain(n);
     }
     const matches = ps.map((p) => p.last('match')).filter(Boolean);
     expect(matches.length).toBe(3);
@@ -252,7 +252,7 @@ describe('hiding one name in the names sent for fights', () => {
     while (queue.length) queue.shift()!();
     for (const p of [ps[0], ps[2]]) {
       const names = p.last('bracket').names;
-      expect(names).toContain('Ronin (left)');
+      expect(names).toContain('Rogue Ronin (left)');
       noStandIn(p.inbox);
     }
   });
@@ -267,15 +267,15 @@ describe('the helpers with the real list', () => {
     expect(real.maskName('')).toBe('');
     expect(real.maskNames(['Kami', 'Sumi'])).toEqual(['Kami', 'Sumi']);
     // The same rule as the Endless board: the stand-in's hash, ignoring case and spaces.
-    expect(real.maskName('  hIdDeN NINJA ', HIDDEN)).toBe('Ronin');
+    expect(real.maskName('  hIdDeN NINJA ', HIDDEN)).toBe('Rogue Ronin');
     expect(real.maskName('Hidden Ninja 2', HIDDEN)).toBe('Hidden Ninja 2');
     expect(real.maskName(STAND_IN, HIDDEN)).toBe(real.shownName(STAND_IN, HIDDEN));
     const names: [string, string] = [STAND_IN, 'Bo'];
-    expect(real.maskNames(names, HIDDEN)).toEqual(['Ronin', 'Bo']);
+    expect(real.maskNames(names, HIDDEN)).toEqual(['Rogue Ronin', 'Bo']);
     expect(names).toEqual([STAND_IN, 'Bo']);
   });
 
   it('the mocked helpers used above are the real ones with the stand-in hash', () => {
-    expect(maskNames([STAND_IN, 'Bo'])).toEqual(['Ronin', 'Bo']);
+    expect(maskNames([STAND_IN, 'Bo'])).toEqual(['Rogue Ronin', 'Bo']);
   });
 });

@@ -1,9 +1,9 @@
 // Pairs players into rooms (1v1 or tournament) and relays their inputs. The server's referee steps
 // the same fight alongside the players to read the result and count what happened (see referee.ts).
 
-import { maskNames, maskRank } from './hiddenNames';
+import { entryName, maskNames, maskRank } from './hiddenNames';
 import { leadOf } from './lead';
-import { CODE_LENGTH, CODE_LETTERS, cleanLook, cleanName, delayFor, normalizeCode, type RankInfo, type ToClient, type ToServer } from '../src/net/protocol';
+import { CODE_LENGTH, CODE_LETTERS, cleanLook, delayFor, normalizeCode, type RankInfo, type ToClient, type ToServer } from '../src/net/protocol';
 import { DEFAULT_CFG, cleanCfg, type MatchCfg } from '../src/sim/config';
 import { Referee, cleanGuard, type GuardStyle, type MatchRecord } from './referee';
 import type { Ranked } from './ranked';
@@ -113,7 +113,7 @@ export class Lobby {
     const t = this.tourneyOf.get(p);
     if (this.fight && PAIRING.has(m.t) && p.v !== this.fight) { p.send({ t: 'err', msg: MISMATCH_MSG }); return; }
     if (PAIRING.has(m.t) && 'look' in m && m.look !== undefined) p.look = cleanLook(m.look);
-    if (PAIRING.has(m.t) && 'name' in m && m.name !== undefined) p.name = cleanName(m.name, '');
+    if (PAIRING.has(m.t) && 'name' in m && m.name !== undefined) p.name = entryName(m.name, '');
     switch (m.t) {
       case 'tourney': {
         this.leave(p, false);
