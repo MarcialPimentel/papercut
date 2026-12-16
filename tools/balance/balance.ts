@@ -24,7 +24,8 @@ const text = render(batches);
 const secs = ((performance.now() - t0) / 1000).toFixed(1);
 const played = batches.main.length + 2 * batches.mirror.length + batches.sweep.reduce((t, x) => t + x.ms.length, 0) + batches.versus.reduce((t, x) => t + x.ms.length, 0);
 const runs = batches.endless.reduce((t, x) => t + x.runs.length, 0);
-console.log(`Played ${played} standard matches and ${runs} Endless runs from seed ${seed} in ${secs} s.`);
+const c = batches.cpu, cpuPlayed = c.main.length + 2 * c.mirror.length + c.versus.reduce((t, x) => t + x.ms.length, 0);
+console.log(`Played ${played} standard matches and ${runs} Endless runs with the old bot, and ${cpuPlayed} matches and ${c.endless.length} Endless runs with the computer fighter, from seed ${seed} in ${secs} s.`);
 
 if (flag('--check')) {
   const file = out || 'docs/balance/baseline.md';

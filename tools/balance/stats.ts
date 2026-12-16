@@ -37,6 +37,21 @@ export function mean(xs: readonly number[], digits = 1): string {
   return `${m.toFixed(digits)} ± ${h.toFixed(digits)}`;
 }
 
+/** A ratio of totals (sum of a over sum of b, e.g. lights per heavy over many matches) and the half-width of its 95%
+ *  interval, treating each match as one sample (delta method), so matches that differ widely widen it. */
+export function ratioCI(a: readonly number[], b: readonly number[]): [number, number] {
+  const n = a.length;
+  let sa = 0, sb = 0;
+  for (let i = 0; i < n; i++) { sa += a[i]; sb += b[i]; }
+  if (!n || !sb) return [0, 0];
+  const r = sa / sb;
+  if (n < 2) return [r, 0];
+  let ss = 0;
+  for (let i = 0; i < n; i++) { const d = a[i] - r * b[i]; ss += d * d; }
+  const mb = sb / n;
+  return [r, Z * Math.sqrt(ss / (n - 1) / n) / mb];
+}
+
 const sorted = (xs: readonly number[]) => [...xs].sort((a, b) => a - b);
 
 /** Nearest-rank percentile (q from 0 to 1). */

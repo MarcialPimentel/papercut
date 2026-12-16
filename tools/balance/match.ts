@@ -6,6 +6,7 @@
 // gives the same fight, down to the last frame.
 
 import { DEFAULT_CFG, ENDLESS_CFG, type MatchCfg } from '../../src/sim/config';
+import { cpuPlayer } from '../../src/cpu/cpu';
 import { Dummy } from '../../src/sim/dummy';
 import { MAX_RUN_FRAMES, botInput, endlessBot, seeded } from '../../src/sim/endless';
 import { BTN, hashState, newMatch, step, type Atk, type State } from '../../src/sim/sim';
@@ -49,7 +50,10 @@ export interface MatchResult {
 /** Longest a standard match may run before it's called unfinished (an hour of play). */
 export const MAX_MATCH_FRAMES = 60 * 60 * 60;
 
-type Player = (s: State) => number;
+export type Player = (s: State) => number;
+
+/** The computer fighter (src/cpu) in this seat, its dice from `seed`. */
+export const computer = (seed: number, seat: 0 | 1): Player => cpuPlayer(seeded(seed), seat);
 
 /** Play one match to its end. Records how each round finished from the events step() returns. */
 export function playMatch(cfg: MatchCfg, p0: Player, p1: Player, maxFrames = MAX_MATCH_FRAMES): MatchResult {
@@ -84,7 +88,12 @@ export interface EndlessResult { bots: number; frames: number; hash: number; fin
 /** An Endless run: the player bot (seat 0) against the real Endless bot, fed exactly as the game feeds it
  *  (endlessBot(seed) + botInput, which raises its level every 5 bots). `bots` = bots cut before the run ended. */
 export function endlessRun(botSeed: number, playerSeed: number, playerLevel: number): EndlessResult {
-  const bot = endlessBot(botSeed), me = brawler(playerSeed, 0, playerLevel);
+  return endlessRunWith(botSeed, brawler(playerSeed, 0, playerLevel));
+}
+
+/** An Endless run with any player in seat 0 (the computer fighter: `endlessRunWith(seed, computer(seed2, 0))`). */
+export function endlessRunWith(botSeed: number, me: Player): EndlessResult {
+  const bot = endlessBot(botSeed);
   const r = playMatch(ENDLESS_CFG, me, (s) => botInput(bot, s), MAX_RUN_FRAMES);
   const last = r.rounds[r.rounds.length - 1];
   return {
