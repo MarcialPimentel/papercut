@@ -2,6 +2,7 @@
 // Measures only; it changes no game numbers. Everything in the report comes from the seed, so the same seed
 // gives the same file, byte for byte (tests/balance.test.ts checks it).
 
+import { CPU_FROM } from '../../src/cpu/endless';
 import { CPU } from '../../src/cpu/profile';
 import { DEFAULT_CFG, ENDLESS } from '../../src/sim/config';
 import type { SideTally } from '../../src/sim/tally';
@@ -374,8 +375,9 @@ export function render(b: Batches): string {
   // ---- Endless
   line('## Endless');
   line();
-  line(`The real Endless run (a fresh bot after every K.O., the bot levels up every ${ENDLESS.healEvery} bots, half a strip back every ${ENDLESS.healEvery}), with`);
-  line('the player played by the same bot at a fixed level. "Bots cut" is the score; the run ends on the bot after that.');
+  line(`The real Endless run (a fresh bot after every K.O., the bot levels up every ${ENDLESS.healEvery} bots, half a strip back every ${ENDLESS.healEvery}),`);
+  line(`from bot ${CPU_FROM + 1} on the computer fighter (\`src/cpu\`) in place of the levelled bot, and`);
+  line('the player played by the old bot at a fixed level. "Bots cut" is the score; the run ends on the bot after that.');
   line();
   line('| Player bot level | Runs | Bots cut: median (95% range) | Mean | Reached bot 6 or later | Best | How runs most often end |');
   line('|---:|---:|---|---|---|---:|---|');
@@ -523,7 +525,8 @@ function renderCpu(b: Batches, line: Line) {
   line('The computer fighter (`src/cpu/cpu.ts`, every number it plays by in `src/cpu/profile.ts`) is meant to play like a');
   line('person, not like the Endless bot. It sees only what a player sees (both fighters, their guards and wind-ups, health,');
   line(`the clock), and its view of its rival is ${Math.round(CPU.seeSecs * 1000)} ms old: a person's reaction time. Its dice come only from its seed.`);
-  line('It is not in the game: nothing on screen uses it yet. Here it plays itself (standard rules, best of 5), the Endless');
+  line(`In the game it is the Endless bot from bot ${CPU_FROM + 1} on (\`src/cpu/endless.ts\`) and Training on Hard.`);
+  line('Here it plays itself (standard rules, best of 5), the Endless');
   line('bot as the player, and the old bot. The old bot column is the bot in the sections above: level ' + L + ' against itself and,');
   line(`in Endless, level ${sizes.endlessLevel} as the player.`);
   line();

@@ -2,7 +2,8 @@
 // The server re-plays the run itself and only keeps the score the re-play reaches, so an edited
 // score is rejected. The re-play runs in slices so online fights on this server never wait for it.
 
-import { MAX_RUN_FRAMES, RunReplay, type RunResult } from '../src/sim/endless';
+import { EndlessReplay } from '../src/cpu/endless';
+import { MAX_RUN_FRAMES, type RunResult } from '../src/sim/endless';
 import { cleanGuard, type GuardStyle } from './referee';
 import type { EndlessRecord } from './store';
 
@@ -32,7 +33,7 @@ export function readClaim(x: unknown): RunClaim | string {
 
 /** Re-play a run without holding up the server for more than a slice at a time. */
 export async function replayAsync(seed: number, inputs: readonly number[], yieldNow: () => Promise<void> = () => new Promise((r) => setImmediate(r))): Promise<RunResult | null> {
-  const r = new RunReplay(seed, inputs);
+  const r = new EndlessReplay(seed, inputs);
   for (;;) {
     const out = r.advance(SLICE);
     if (out !== undefined) return out;

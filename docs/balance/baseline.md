@@ -118,8 +118,9 @@ Both fighters at the same level, 300 matches per level. Level 0 is the practice 
 
 ## Endless
 
-The real Endless run (a fresh bot after every K.O., the bot levels up every 5 bots, half a strip back every 5), with
-the player played by the same bot at a fixed level. "Bots cut" is the score; the run ends on the bot after that.
+The real Endless run (a fresh bot after every K.O., the bot levels up every 5 bots, half a strip back every 5),
+from bot 11 on the computer fighter (`src/cpu`) in place of the levelled bot, and
+the player played by the old bot at a fixed level. "Bots cut" is the score; the run ends on the bot after that.
 
 | Player bot level | Runs | Bots cut: median (95% range) | Mean | Reached bot 6 or later | Best | How runs most often end |
 |---:|---:|---|---|---|---:|---|
@@ -127,7 +128,7 @@ the player played by the same bot at a fixed level. "Bots cut" is the score; the
 | 2 | 400 | 1 (0–1) | 0.94 ± 0.11 | 0.8% (0.3–2.2) | 5 | Counter cut on a heavy's wind-up 48% (43–53) |
 | 3 | 400 | 1 (1–1) | 1.10 ± 0.13 | 1.5% (0.7–3.2) | 8 | Counter cut on a heavy's wind-up 62% (57–67) |
 | 4 | 400 | 1 (1–1) | 1.31 ± 0.16 | 5.0% (3.3–7.6) | 8 | Counter cut on a heavy's wind-up 67% (62–71) |
-| 5 | 400 | 1 (1–1) | 1.38 ± 0.17 | 5.5% (3.7–8.2) | 11 | Counter cut on a heavy's wind-up 76% (71–80) |
+| 5 | 400 | 1 (1–1) | 1.37 ± 0.17 | 5.5% (3.7–8.2) | 10 | Counter cut on a heavy's wind-up 76% (71–80) |
 | 6 | 400 | 1 (1–1) | 1.42 ± 0.17 | 6.0% (4.1–8.8) | 10 | Counter cut on a heavy's wind-up 82% (78–85) |
 
 Bots cut, player bot at level 2 (400 runs):
@@ -152,8 +153,8 @@ means a different fight somewhere in that section.
 | Mirror check | 1,000 | `ceec4c46` |
 | Level sweep | 2,100 | `dab2588e` |
 | Against level 2 | 2,100 | `72cc1de6` |
-| Endless | 2,400 | `0af7553f` |
-| Everything | 10,600 | `e7a3ed85` |
+| Endless | 2,400 | `da2a78f7` |
+| Everything | 10,600 | `5a45e86d` |
 
 To watch one match round by round: `npm run sim -- --seed <n>` (see `docs/balance/README.md`).
 
@@ -162,7 +163,8 @@ To watch one match round by round: `npm run sim -- --seed <n>` (see `docs/balanc
 The computer fighter (`src/cpu/cpu.ts`, every number it plays by in `src/cpu/profile.ts`) is meant to play like a
 person, not like the Endless bot. It sees only what a player sees (both fighters, their guards and wind-ups, health,
 the clock), and its view of its rival is 220 ms old: a person's reaction time. Its dice come only from its seed.
-It is not in the game: nothing on screen uses it yet. Here it plays itself (standard rules, best of 5), the Endless
+In the game it is the Endless bot from bot 11 on (`src/cpu/endless.ts`) and Training on Hard.
+Here it plays itself (standard rules, best of 5), the Endless
 bot as the player, and the old bot. The old bot column is the bot in the sections above: level 2 against itself and,
 in Endless, level 2 as the player.
 
@@ -241,7 +243,7 @@ Live play only splits rounds into K.O., counter cut on a wind-up, counter cut af
 
 ### Endless, computer fighter as the player (400 runs)
 
-Mean 4.23 ± 0.36 bots cut, best 20. Bots cut:
+Mean 4.02 ± 0.31 bots cut, best 14. Bots cut:
 
 ```
   0 |   43 ############################
@@ -254,17 +256,11 @@ Mean 4.23 ± 0.36 bots cut, best 20. Bots cut:
   7 |   28 ##################
   8 |   19 ############
   9 |   14 #########
- 10 |    3 ##
- 11 |    6 ####
- 12 |    7 #####
- 13 |    5 ###
- 14 |    5 ###
- 15 |    2 #
- 16 |    1 #
- 17 |    1 #
- 18 |    2 #
- 19 |    0 
- 20 |    1 #
+ 10 |   20 #############
+ 11 |    9 ######
+ 12 |    2 #
+ 13 |    0 
+ 14 |    2 #
 ```
 
 ### Check the computer fighter's numbers
@@ -273,9 +269,9 @@ Mean 4.23 ± 0.36 bots cut, best 20. Bots cut:
 |---|---:|---|
 | Computer fighter vs itself | 3,000 | `6038db5b` |
 | Computer fighter mirror check | 1,000 | `28aa972a` |
-| Computer fighter in Endless | 400 | `fe28b803` |
+| Computer fighter in Endless | 400 | `ddf7bdfb` |
 | Computer fighter vs the old bot | 900 | `15c3b8c9` |
-| Everything above | 5,300 | `b103d3ce` |
+| Everything above | 5,300 | `a43f447a` |
 
 To watch it: `npm run sim -- --cpu --seed <n>` (one match round by round), `--endless` for an Endless run, and
 `--sumi-level <L>` to have it face the old bot.

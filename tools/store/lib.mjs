@@ -47,6 +47,7 @@ export async function openGame(browser, url, { w = 1920, h = 1080, scale = 1, st
   for (let i = 0; i < 20; i++) { await tick(page, 1 / FPS); await page.waitForTimeout(100); }
   await page.evaluate(() => document.fonts.ready);
   await page.click(start === 'endless' ? '#bEndless' : '#bPractice');
+  if (start !== 'endless') await page.click('[data-opponent="dummy"]');
   await page.evaluate((lv) => window.__store.takeOver(lv), level);
   return page;
 }

@@ -277,6 +277,7 @@ kbd { font: 700 12px var(--body); border: 1.5px solid rgba(24,23,28,.3); border-
 .tune .tchips { display: flex; flex-wrap: wrap; gap: 4px; }
 .tune .tchip { font: 12px var(--body); background: #FFF; color: var(--ink); border: 2px solid var(--ink); padding: 3px 8px; cursor: pointer; }
 .tune .tchip:hover { box-shadow: 2px 2px 0 var(--ink); }
+.tune .tchip:disabled { opacity: .4; cursor: default; box-shadow: none; }
 .tune .tchip[aria-pressed="true"] { background: var(--ink); color: #FFF; font-weight: 700; }
 .tune .trow { display: grid; grid-template-columns: 1fr 108px 48px 46px; align-items: center; gap: 6px; min-height: 28px; }
 .tune .tl { line-height: 1.15; }
