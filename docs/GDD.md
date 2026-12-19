@@ -13,7 +13,7 @@ A sharp duelist in a real fighting game: poke fast, read the rival, and punish t
 - **30 seconds:** dance in and out of range, poke with light slashes, move the cursor to guard high or low, feint a heavy to bait them, and wait for the rival to commit or miss. Hit them mid-attack and it's a counter cut: instant K.O.
 - **One match:** best of 5 rounds of 60 seconds. Every hit slices the rival's paper health strip and leaves a red cut on their body; a K.O. splits them. Between rounds the notebook's page turns to the next spread.
 - **One session:** a few online matches against friends (since the first build), or an Endless run against bots that get harder every 5. Sumi doubles as a practice dummy; a full computer fighter comes later.
-- **Long term:** new fighters with their own moves and specials, new blades and spreads, each a new Blender model and rig to test. Kept small on purpose: the game is also a test bed.
+- **Long term:** new blades and spreads, each a new Blender model to test; Kami and Sumi keep exactly equal move sets. Kept small on purpose: the game is also a test bed.
 
 ## Design pillars (every feature must serve one; in a conflict the lower number wins)
 1. **Every cut shows:** every hit cuts the paper. Hits leave red slashes cut into the paper fighter, the health strip is paper that gets sliced shorter, and a K.O. cuts the fighter in two. Red appears only where paper is cut (the one exception: the dark Oxblood colour set, far darker than a cut). No damage numbers.
@@ -81,7 +81,7 @@ A sharp duelist in a real fighting game: poke fast, read the rival, and punish t
   Every key, mouse button and controller button above can be changed on the **Controls** screen (main menu), saved with the other settings; Esc, the controller's Menu button, the left stick and the d-pad stay fixed. Menus work with the controller too: stick or d-pad to move, A to pick, B to go back. Prompts (How to play, "Press R") show the buttons of whichever device was used last. Touch screens get on-screen buttons (shown only when there's no mouse).
 
 - **Opponents:** another person, online only (since the first build). No two players on one PC. Sumi works as a training dummy that stands still and never swings (since 2026-11-04). Training has no rounds and no timer: after any K.O. (hers or yours) a fresh Sumi steps in beside you the way Endless bots do, both strips full, and the HUD counts cuts; the tuning panel's Bot actions set her guard (high, low, or switching with a glint as the tell), jumping (on or off) and moving (stand, forward, backward, back and forth). A computer fighter comes in Milestone 4.
-- **Roster:** Kami and Sumi share one move set in Milestone 1 (different looks), so the core feel is tuned once. Later each gets their own speed, reach and one or two specials done as direction + button (no motion inputs).
+- **Roster:** Kami and Sumi share one move set (different looks), so the core feel is tuned once.
 
 ## Paper damage (approach)
 - **Hits:** a clean hit leaves a red slash where the blade crossed, along the slash's angle, cut through every piece of paper it passes (torso, sleeves, arms or legs). Heavy hits leave longer, wider slashes.
@@ -119,8 +119,8 @@ The one question it answers: **does mouse-driven paper swordplay feel good?** Si
 ## Roadmap (issue-level plan in [roadmap.md](roadmap.md))
 1. **Milestone 1, Feel test (mouse vs dummy).** The first playable above.
 2. **Milestone 2, Online fights.** Online play already works with input delay (first build); this milestone adds rollback, direct browser-to-browser links and online polish (reconnects, ping display).
-3. **Milestone 3, Blender fighters.** Started 2026-11-02: Kami and Sumi are Blender cut-out puppets with a click-by-click guide. Still to come: key poses made in Blender, then new fighters and blades.
-4. **Milestone 4, Solo and character.** A computer fighter, Kami and Sumi made different (speed, reach), one or two specials each. (2026-12-15: the computer fighter is half built: it plays and is measured in the balance sim, `src/cpu/` and `docs/balance/baseline.md`, but isn't in the game yet.)
+3. **Milestone 3, Blender fighters.** Started 2026-11-02: Kami and Sumi are Blender cut-out puppets with a click-by-click guide. Still to come: key poses made in Blender, then new blades.
+4. **Milestone 4, Solo.** The computer fighter only, with the same move set as players and no differences or specials. (2026-12-15: the computer fighter is half built: it plays and is measured in the balance sim, `src/cpu/` and `docs/balance/baseline.md`, but isn't in the game yet.)
 5. **Milestone 5, The full notebook.** Menus, more spreads and blades.
 
 ## Risks and how we'll test them
@@ -129,14 +129,13 @@ The one question it answers: **does mouse-driven paper swordplay feel good?** Si
 - **Mouse guard precision:** guarding by cursor height could feel twitchy. The waist line, a small dead zone and a visible guard cue are tuned in Milestone 1.
 - **Counter cut balance:** a touch of death can feel cheap. Tune the windows in Milestone 1 so it only ever punishes a visible mistake (a slow wind-up or a miss).
 - **Online play (Milestone 2):** the biggest technical job. Reduced up front by input-driven, fixed-frame rules in Milestone 1.
-- **Fighting-game scope:** move sets, hit areas, a computer fighter and a roster grow fast. One shared move set in Milestone 1; differences, specials and the CPU wait for Milestone 4.
+- **Fighting-game scope:** move sets, hit areas, a computer fighter and a roster grow fast. One shared move set in Milestone 1; the CPU waits for Milestone 4.
 - **Readability in 3D:** one lane, side-on camera, outlines on every part; check wind-ups at the widest zoom and in the night spreads.
 - **3D art cost (Milestone 3):** keep parts low-poly and let the game add outlines, the red inside and cut marks.
 
 ## Open questions (for later milestones)
 - Exact frame timings, damage, chip, parry window and counter window. (Tuned in Milestone 1; record the final numbers here.)
 - Does a backdash have invincible frames?
-- Each fighter's specials and differences (Milestone 4).
 
 ## Decision Log
 | Date | Decision | Why |
@@ -180,9 +179,8 @@ The one question it answers: **does mouse-driven paper swordplay feel good?** Si
 | 2026-11-01 | Attacks: light and heavy slash, both at the guard height. Dodge replaced by dash and backdash (double-tap) | Marz's picks. Two buttons are enough with the guard stance and the counter cut; dashes give the fast footwork. |
 | 2026-11-01 | Pace: fast feet, deadly commits | Marz's pick. Quick movement, lights and stance switches; slow, risky heavies. |
 | 2026-11-01 | Solo play: Sumi as a practice dummy in Milestone 1 (switches guard, swings back sometimes); a computer fighter in a later milestone | Marz's pick. A CPU would need re-tuning every time the moves change. |
-| 2026-11-01 | Roster: Kami and Sumi share one move set in Milestone 1; their own speed, reach and specials later | Marz's pick. Tune the core feel once before balancing differences. |
-| 2026-11-01 | Specials: later, one or two per fighter, direction + button (no motion inputs) | Marz's pick. Easy to learn, works on keyboard. |
-| 2026-11-01 | Roadmap: M1 Feel test, M2 Online fights, M3 Blender fighters, M4 Solo and character (CPU, differences, specials), M5 The full notebook | Follows from the fighting-game direction. |
+| 2026-11-01 | Roster: Kami and Sumi share one move set in Milestone 1 | Marz's pick. Tune the core feel once. |
+| 2026-11-01 | Roadmap: M1 Feel test, M2 Online fights, M3 Blender fighters, M4 Solo and character (computer fighter only), M5 The full notebook | Follows from the fighting-game direction. |
 | 2026-11-01 | Controls: the mouse fights, the keyboard moves. Cursor height sets the guard (above the waist high, below low); left click light, right click heavy; A/D move, Space or W jump, double-tap to dash. Replaces W/S guard and F/G slashes | Marz: few people will play a fighting game on keyboard alone; PC players know mouse swordplay from games like Chivalry. The cursor guard keeps the high/low read we already had. |
 | 2026-11-01 | Borrowed from Chivalry-style melee: feint (cancel a heavy's wind-up) and riposte (after a parry, a fast heavy-damage slash that can't be parried). Not borrowed: swing drag and accel, stamina | Marz's picks. Feints feed the counter-cut mind game; ripostes make a parry worth the risk. Drag and stamina would muddy timing and add a meter. |
 | 2026-11-01 | No two players on one PC, and no gamepads for now. PvP is online only (Milestone 2). Milestone 1 becomes a mouse feel test against the practice dummy | Marz: local two-player is out of scope. One mouse per PC makes it awkward anyway. |
@@ -295,3 +293,4 @@ The one question it answers: **does mouse-driven paper swordplay feel good?** Si
 | 2026-12-15 | Content order: the M4 computer fighter comes first, before other content | Marz, 12/15 3:36 PM CT, via the Studio Head: "A: Yes". The computer fighter is built in the sim first (outside src/sim, so the online fight version doesn't change); how it reaches players is open. Marz's pick. |
 | 2026-12-15 | A general name word filter (`server/nameFilter.ts`, list in `server/nameWords.ts`). Supersedes the 2026-11-02 row ("No rude-word filter yet"), which stays in the log and is not deleted or edited. Names that match the filter are masked to the fallback ("Ronin") wherever the server sends a name and replaced where they are set; the hash entry stays; stored data is never changed. Defaults until Marz answers the PR's questions: list strictness A (slurs, hate terms and strong profanity), silent replacement at entry with no message | Marz, 3:36 PM CT, via the Studio Head: "B. Yes" to a general name word filter. Strangers now meet in numbers on the live boards, which is when the 2026-11-02 row said to revisit; a filter is easy to get around, so the hash entry stays for names it misses |
 | 2026-12-15 | Name word filter settled: list strictness A (slurs, hate terms and strong profanity, as built); a blocked name is silently swapped where it is set (A), with no message. Hidden or filtered names show as "Rogue Ronin" wherever the server serves a name, and a blocked name is replaced by "Rogue Ronin" where it is set (it was "Ronin" or the place's usual fallback). Empty names keep their usual fallbacks (Kami / Sumi, "Player N", "Ronin" on the Endless board, the "Ronin 4F2A"-style names) | Marz, 4:58 PM CT, via the Studio Head: "A, A" and "make fallback \"Rouge Ronin\""; spelling confirmed as "Rogue Ronin" at 5:02 PM CT |
+| 2026-12-16 | No new characters and no character changes: Kami and Sumi keep exactly equal movesets, stats and reach, and differ only in how they're drawn. M4 is the computer fighter only, no differences or specials | Marz, 12/16 12:05 AM CT, via the Studio Head: "papercut i got feedback that there shouldnt be character changes or new characters. players like that hte movesets are exactly equal" |

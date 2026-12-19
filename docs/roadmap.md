@@ -29,10 +29,10 @@ Suggested build order: #2 → #3 → #4 → #5 → #11 → #6 → #7 → #8 → 
 Online play already works with input delay (first build). This milestone makes it feel local: rollback to hide lag, direct browser-to-browser links (WebRTC) to cut the server hop, reconnects and a ping display. Issues to be written when Milestone 1 is done.
 
 ## Milestone 3: Blender fighters
-Started early, 2026-11-02: Kami and Sumi are flat cut-out puppets made in Blender (`art/fighters/puppet.blend`), with the click-by-click guide in [blender-pipeline.md](blender-pipeline.md). Still to come: key poses made in Blender instead of code, then new fighters and blades on the same piece list (and looks for Endless bots and tournament players).
+Started early, 2026-11-02: Kami and Sumi are flat cut-out puppets made in Blender (`art/fighters/puppet.blend`), with the click-by-click guide in [blender-pipeline.md](blender-pipeline.md). Still to come: key poses made in Blender instead of code, then new blades on the same piece list (and looks for Endless bots and tournament players).
 
-## Milestone 4: Solo and character
-A computer fighter (Endless mode already has levelled bots, 2026-11-01), Kami and Sumi made different (speed, reach), one or two specials each (direction + button).
+## Milestone 4: Solo
+The computer fighter only, with the same move set as players and no differences or specials (Endless mode already has levelled bots, 2026-11-01). Kami and Sumi keep exactly equal move sets (Marz, 2026-12-16).
 
 ## Milestone 5: The full notebook
 Menus, more spreads and blades.
