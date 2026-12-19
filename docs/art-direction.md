@@ -138,7 +138,7 @@ Icons in `art/icons/` (katana, high, low, jump, clean cut, dodge): flat paper sh
 
 ## Making the art
 - **Now:** the puppet is drawn in Blender as flat pieces: `art/fighters/puppet.blend`, exported to `public/models/puppet.glb`. Straight edges only, one flat colour per shape (a Blender material named `pc_<role>`), printed details laid just in front of the paper, each piece's origin on its pin. Kami is painted in Blender; Sumi recolours a few roles (hakama, pleats, sash, grip) in code. Click-by-click guide: [blender-pipeline.md](blender-pipeline.md).
-- **Next:** key poses as Blender poses (they're in code today), then new fighters and blades on the same piece list, so each one is a drawing job, not a coding job.
+- **Next:** key poses as Blender poses (they're in code today), then new blades on the same piece list, so each one is a drawing job, not a coding job.
 
 Concept prompt:
 > Original paper cut-out samurai puppet, flat pieces of coloured card joined at the joints like a split-pin puppet, body facing the viewer with the head in profile, wide kimono sleeves, flared pleated hakama, black paper hair with a topknot, stern face with a heavy brow, indigo sash, katana with an indigo-wrapped grip, one bold black outline with a thin white rim around the whole figure, the sword outlined separately, kendo stance with arms extended, standing on blue graph paper in an open notebook, flat colors, straight edges only, no text, no red anywhere.
@@ -150,6 +150,6 @@ Check the commercial-use terms of any image tool, and don't name other franchise
 - Kami (player 1) and Sumi (player 2 / dummy); Rapier physics for the cut halves (cosmetic).
 - 2026-11-02: fighters are papercraft samurai modelled in Blender to Marz's model guide, moving in stop-motion pose snaps; Endless keeps the last 5 bots' halves on the page.
 - Mouse controls: cursor guard, left click light, right click heavy, keyboard movement; feint and riposte; no two players on one PC, no gamepads for now.
-- A practice dummy in Milestone 1 and a computer fighter later; one shared move set in Milestone 1; simple specials later.
+- A practice dummy in Milestone 1 and a computer fighter later; one shared move set in Milestone 1.
 - Since the first build (2026-11-02): Endless mode, custom room rules and tournaments show player names on the HUD; their rules are in the GDD.
 - 2026-11-02 (#38): players pick their own look (colours, outfit print, sword style), shown to the rival and tournament watchers; Endless bots wear random looks.
