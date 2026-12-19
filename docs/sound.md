@@ -80,7 +80,7 @@ Within every fight track, the music still follows the fight:
 | From a K.O. to the next round | Silent. The next page's track starts with its "Round N" |
 | Match over | The win/lose sting, then the back cover track after 4 seconds |
 
-**Endless levels.** The bots level up every 5 bots cut, and the music adds a layer and 4 beats a minute each level, topping out at level 6:
+**Endless levels.** The level goes up every 5 bots cut (from bot 11 the computer fighter plays and no longer gets stronger, but the level still counts), and the music adds a layer and 4 beats a minute each level, topping out at level 6:
 
 | Level | Bots cut | Adds |
 |---|---|---|

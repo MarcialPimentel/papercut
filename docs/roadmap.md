@@ -32,7 +32,7 @@ Online play already works with input delay (first build). This milestone makes i
 Started early, 2026-11-02: Kami and Sumi are flat cut-out puppets made in Blender (`art/fighters/puppet.blend`), with the click-by-click guide in [blender-pipeline.md](blender-pipeline.md). Still to come: key poses made in Blender instead of code, then new blades on the same piece list (and looks for Endless bots and tournament players).
 
 ## Milestone 4: Solo
-The computer fighter only, with the same move set as players and no differences or specials (Endless mode already has levelled bots, 2026-11-01). Kami and Sumi keep exactly equal move sets (Marz, 2026-12-16).
+The computer fighter only, with the same move set as players and no differences or specials (Endless mode already has levelled bots, 2026-11-01). In the game since 2026-12-18: Endless from bot 11, and Training on Hard. Kami and Sumi keep exactly equal move sets (Marz, 2026-12-16).
 
 ## Milestone 5: The full notebook
 Menus, more spreads and blades.
