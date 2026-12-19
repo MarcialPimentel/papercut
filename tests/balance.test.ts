@@ -4,7 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ENDLESS_CFG } from '../src/sim/config';
-import { RunInputs, botInput, endlessBot, replayRun } from '../src/sim/endless';
+import { endlessBot, replayRun } from '../src/cpu/endless';
+import { RunInputs, botInput } from '../src/sim/endless';
 import { brawler, endlessRun, playMatch, standardMatch } from '../tools/balance/match';
 import { DEFAULT_SEED, FULL, QUICK, matchLog, mirrored, playAll, render } from '../tools/balance/report';
 import { medianCI, wilson } from '../tools/balance/stats';

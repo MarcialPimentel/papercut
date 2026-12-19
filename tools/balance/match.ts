@@ -7,8 +7,9 @@
 
 import { DEFAULT_CFG, ENDLESS_CFG, type MatchCfg } from '../../src/sim/config';
 import { cpuPlayer } from '../../src/cpu/cpu';
+import { endlessBot } from '../../src/cpu/endless';
 import { Dummy } from '../../src/sim/dummy';
-import { MAX_RUN_FRAMES, botInput, endlessBot, seeded } from '../../src/sim/endless';
+import { MAX_RUN_FRAMES, botInput, seeded } from '../../src/sim/endless';
 import { BTN, hashState, newMatch, step, type Atk, type State } from '../../src/sim/sim';
 import { Tally, type MatchTally } from '../../src/sim/tally';
 

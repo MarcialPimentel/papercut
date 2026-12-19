@@ -40,7 +40,9 @@ spot what the rules allow (for example, a seat advantage), not as a forecast of 
 
 ## The computer fighter
 
-`src/cpu/` is the Milestone 4 computer fighter, built in the sim first and not in the game yet. It is meant to play
+`src/cpu/` is the Milestone 4 computer fighter, built in the sim first. In the game it is the Endless bot from bot 11 on
+(`src/cpu/endless.ts`, which the leaderboard server re-plays runs with) and Training's Hard (`src/training-bots.ts`),
+so changing its numbers changes both. It is meant to play
 like a person: it sees only what's on screen, its view of its rival is a reaction time old (0.22 s), and it reads move
 timings and reach from `src/sim/rules.ts`, so it follows the moves when they change. It lives outside `src/sim` so
 the online fight version doesn't change.

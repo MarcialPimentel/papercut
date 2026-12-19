@@ -3,7 +3,8 @@ import { readClaim, replayAsync, verifyRun } from '../server/endless';
 import { MemoryStore } from '../server/store';
 import { ENDLESS_CFG } from '../src/sim/config';
 import { Dummy } from '../src/sim/dummy';
-import { RunInputs, botInput, endlessBot, replayRun, seeded } from '../src/sim/endless';
+import { endlessBot, replayRun } from '../src/cpu/endless';
+import { RunInputs, botInput, seeded } from '../src/sim/endless';
 import { BTN, newMatch, step, type State } from '../src/sim/sim';
 import { emptyTally } from '../src/sim/tally';
 

@@ -26,13 +26,14 @@ import { loadDisplay, saveDisplay, skipFrame } from './settings';
 import { desktop, store } from './store';
 import { DEFENCE_CFG, ENDLESS_CFG, TRAINING_CFG, cleanCfg, roundsLabel, type MatchCfg } from './sim/config';
 import { Dummy } from './sim/dummy';
-import { TrainingDummy } from './training-dummy';
+import { OPPONENTS, TRAINING, trainingBot, type Bot, type Opponent } from './training-bots';
 import { applyTuning, isTuned, loadSaved, resetTuning } from './tuning';
 import { forDivision, forEndless, fromEvents, unlock } from './achievements';
 import { TuningPanel } from './tuning-panel';
 import { hashState, newMatch, step, type State } from './sim/sim';
 import { Tally } from './sim/tally';
-import { RunInputs, botInput, botLevel, endlessBot } from './sim/endless';
+import { RunInputs, botInput, botLevel } from './sim/endless';
+import { endlessBot } from './cpu/endless';
 import { HINT_AFTER, STEPS, TUTORIAL_CFG, Tutorial, freshFight } from './tutorial/tutorial';
 import { STEP_TEXT, TUTORIAL_TEXT, fill, namesFor } from './tutorial/text';
 import { ModeLog, Telemetry, browserName, osName, platform, setStatsOn, statsOn, type How, type PlayMode } from './telemetry';
@@ -69,11 +70,12 @@ const modeLog = new ModeLog((d) => tele.track('mode_end', d));
 let onlineAsk: 'quick' | 'room' = 'room';
 // T in Practice: sliders for the fight's numbers (#9). Practice only; everything else resets them.
 const tuner = new TuningPanel(stage, __BUILD__);
+tuner.onOpponent = () => { if (mode.kind === 'practice' && !mode.endless && !mode.defence) mode.dummy = trainingBot(TRAINING.opponent); };
 tuner.onClose = () => { controls.clear(); if (mode.kind === 'practice') { controls.active = true; controls.lockWanted = true; controls.lock(); } };
 
 type Mode =
   | { kind: 'menu'; s: State }
-  | { kind: 'practice'; s: State; dummy: Dummy | TrainingDummy; endless: boolean; defence: boolean; tally: Tally; seed: number; inputs: RunInputs }
+  | { kind: 'practice'; s: State; dummy: Bot; endless: boolean; defence: boolean; tally: Tally; seed: number; inputs: RunInputs }
   | { kind: 'tutorial'; s: State; tut: Tutorial }
   | { kind: 'online'; lock: Rollback; code: string; sink: RollbackSink }
   | { kind: 'watch'; spec: Spectator; code: string; names: [string, string] } // watching a tournament fight
@@ -108,7 +110,7 @@ const dressOnline = (looks?: [string, string]) => dress(decodePick(looks?.[0], D
 const myLook = () => encodePick(myPick());
 
 // ---------- menus ----------
-type Screen = 'main' | 'friend' | 'defence' | 'fighter' | 'howto' | 'board' | 'replays' | 'settings' | 'controls' | 'setup' | 'host' | 'tlobby' | 'bracket' | 'search' | 'join' | 'error' | 'welcome' | 'tutdone';
+type Screen = 'main' | 'friend' | 'defence' | 'training' | 'fighter' | 'howto' | 'board' | 'replays' | 'settings' | 'controls' | 'setup' | 'host' | 'tlobby' | 'bracket' | 'search' | 'join' | 'error' | 'welcome' | 'tutdone';
 let screen: Screen | null = null;
 function showMenu(to: Screen, opts: { code?: string; msg?: string } = {}) {
   if (screen === 'controls' && to !== 'controls') bindScreen.cancel();
@@ -311,13 +313,16 @@ function showBest() {
 const DEFENCE_BOT_LEVEL = 2;
 function defenceBot() { const d = new Dummy(); d.level = DEFENCE_BOT_LEVEL; return d; }
 
+/** Training against this opponent (the Training screen's four buttons). */
+function startTraining(o: Opponent) { TRAINING.opponent = o; startPractice(); }
+
 function startPractice(endless = false, defence = false) {
   wakeAudio();
   const cfg = endless ? ENDLESS_CFG : defence ? DEFENCE_CFG : TRAINING_CFG;
   // Practice plays with the numbers kept from the tuning panel; Endless (a scored run) and Dojo Defense never do.
   if (endless || defence) resetTuning(); else applyTuning(loadSaved());
   const seed = newSeed();
-  mode = { kind: 'practice', s: newMatch(cfg), dummy: endless ? endlessBot(seed) : defence ? defenceBot() : new TrainingDummy(), endless, defence, tally: new Tally(), seed, inputs: new RunInputs() };
+  mode = { kind: 'practice', s: newMatch(cfg), dummy: endless ? endlessBot(seed) : defence ? defenceBot() : trainingBot(TRAINING.opponent), endless, defence, tally: new Tally(), seed, inputs: new RunInputs() };
   hud.placeNote = '';
   // Practice is against Sumi; in Endless every bot wears a random look.
   const mine = myPick(), botLook = () => lookOf(pairPicks(mine, randomPick(Math.random))[1], LOOKS[1].name);
@@ -582,11 +587,13 @@ function ensureNet(then: () => void) {
 }
 let pendingSend: (() => void) | null = null;
 
-$('#bPractice').addEventListener('click', () => startPractice());
+$('#bPractice').addEventListener('click', () => showMenu('training'));
+for (const b of document.querySelectorAll<HTMLButtonElement>('[data-opponent]')) b.addEventListener('click', () => startTraining(b.dataset.opponent as Opponent));
+$('#bTrainBack').addEventListener('click', () => showMenu('main'));
 $('#bTutorial').addEventListener('click', () => startTutorial());
 $('#bWelcomeGo').addEventListener('click', () => startTutorial());
 $('#bWelcomeSkip').addEventListener('click', () => showMenu('main'));
-$('#bTutPractice').addEventListener('click', () => startPractice());
+$('#bTutPractice').addEventListener('click', () => startTraining('dummy'));
 $('#bTutEndless').addEventListener('click', () => startPractice(true));
 $('#bTutMenu').addEventListener('click', () => showMenu('main'));
 $('#bEndless').addEventListener('click', () => startPractice(true));
@@ -798,7 +805,7 @@ function command(c: Command) {
   if (c === 'menu' && mode.kind === 'watch') { if (screen === 'bracket') hideMenu(); else { showMenu('bracket'); renderBracket(); } return; }
   if (c === 'menu' && mode.kind === 'replay') { toMenu('replays'); return; }
   if (mode.kind === 'replay') { if (c === 'restart') replayCmd('restart'); return; }
-  if (c === 'menu') { if (mode.kind !== 'menu') toMenu(); else if (screen === 'friend' || screen === 'defence' || screen === 'replays' || screen === 'howto' || screen === 'settings' || screen === 'controls' || screen === 'fighter' || screen === 'welcome' || screen === 'tutdone' || screen === 'board') showMenu('main'); return; }
+  if (c === 'menu') { if (mode.kind !== 'menu') toMenu(); else if (screen === 'friend' || screen === 'defence' || screen === 'training' || screen === 'replays' || screen === 'howto' || screen === 'settings' || screen === 'controls' || screen === 'fighter' || screen === 'welcome' || screen === 'tutdone' || screen === 'board') showMenu('main'); return; }
   if (mode.kind === 'tutorial') {
     if (c === 'skip') mode.tut.skip();
     if (c === 'restart') { mode.s = freshFight(); view.reset(mode.s); }
@@ -808,7 +815,7 @@ function command(c: Command) {
   if (mode.kind === 'practice') {
     if (c === 'restart' || mode.s.phase === 'over') {
       mode.s = newMatch(mode.s.cfg); mode.tally = new Tally(); mode.inputs = new RunInputs(); hud.placeNote = '';
-      if (mode.endless) { mode.seed = newSeed(); mode.dummy = endlessBot(mode.seed); } else if (mode.defence) mode.dummy = defenceBot(); else mode.dummy.reset();
+      if (mode.endless) { mode.seed = newSeed(); mode.dummy = endlessBot(mode.seed); } else if (mode.defence) mode.dummy = defenceBot(); else mode.dummy = trainingBot(TRAINING.opponent);
       hud.best = loadBest(); view.reset(mode.s); if (!tuner.open) { controls.lockWanted = true; controls.lock(); } }
   } else if (mode.kind === 'online' && !hud.ranks && mode.lock.state.phase === 'over') controls.press('rematch');
 }
@@ -1016,7 +1023,7 @@ function frame(now: number) {
     const tune = keysFor(controls, 'tune')[0], boxes = keysFor(controls, 'hitboxes')[0];
     status = m.endless ? `Endless · level ${botLevel(m.s.f[0].wins)} · ${menuHint()}`
       : m.defence ? `Dojo Defense · solo against a bot · ${menuHint()}`
-      : `Training · ${tune ? `${tune} to tune and set bot actions${isTuned() ? ' (tuned numbers)' : ''} · ` : ''}${boxes ? `Press ${boxes} for hitbox view · ` : ''}${menuHint()}`;
+      : `Training · ${OPPONENTS.find(([o]) => o === TRAINING.opponent)![1]} · ${tune ? `${tune} to change opponent and tune${isTuned() ? ' (tuned numbers)' : ''} · ` : ''}${boxes ? `Press ${boxes} for hitbox view · ` : ''}${menuHint()}`;
   }
   else if (m.kind === 'online') {
     const l = m.lock;
