@@ -54,9 +54,13 @@ _Since 2026-11-02, from Marz's art-direction brief ("Stylized 2D Papercraft"), h
 | Choice | Options | What changes |
 |---|---|---|
 | Fighter | Kami (topknot, wide sleeves) or Sumi (long hair, tied-back sleeves), picked at the top of the screen | `kami_` / `sumi_` pieces |
-| Colours | Indigo (Kami's), Kraft, Sumi ink, Pine, Graph blue, Plum, Oxblood; each dark (robe over trim) or light (swapped) | `robe`, `kimono`, `hakama`, `hakamaDark` roles |
-| Outfit | Waves (the model's waves and sleeve crests), Stripes, Plain (hem band only) | The robe's and sleeves' prints, never the paper outline |
+| Colours | Indigo (Kami's), Kraft, Sumi ink, Pine, Graph blue, Plum, Oxblood, Matcha (leaf green over cream), Wisteria (soft violet over pale lilac); each dark (robe over trim) or light (swapped) | `robe`, `kimono`, `hakama`, `hakamaDark` roles |
+| Outfit | Waves (the model's waves and sleeve crests), Stripes, Cranes (folded cranes flying up the coat), Checker (a checkerboard rising from the hems), Sheet music (staves with notes), Plain (hem band only) | The robe's and sleeves' prints, never the paper outline |
 | Sword | Katana (the model's), Folded (white paper blade with a centre fold), Bokken (kraft wood, no guard), Hamon (steel with an ink temper line, square guard) | Blade, guard, grip and wrap colours, the guard's shape and a blade print; the blade outline (and reach) never changes |
+
+Cranes, Checker and Sheet music (2026-12-23) are drawn in code (`MOTIFS` in `looks.ts`). A new print must be one that belongs on paper, use only the set's other robe colour, and cover under a quarter of the coat, so dark robes stay dark and light ones light (`tests/looks.test.ts` checks it).
+
+![New looks](art/looks/new-looks.jpg)
 
 **Rank belts (since 2026-12-23):** tied over the model's plain sash and under the coat, so the knot and tails show in the coat's opening. Drawn in code (`src/render/belts.ts`), no new Blender pieces, and all inside the coat, so the outline never changes. The server picks the belt, never the player.
 
@@ -71,7 +75,7 @@ _Since 2026-11-02, from Marz's art-direction brief ("Stylized 2D Papercraft"), h
 | Washi | Teal with pale diamonds | Bow, two pointed tails |
 | Gold Leaf | Black with flecks of gold leaf, gold edges | Gold bow, the longest tails |
 
-Pictures of any look or belt from the real game: `node tools/looks/shots.mjs` (how to use it is at the top of the file).
+Pictures of any look or belt from the real game: `node tools/looks/shots.mjs`. A real online fight in two hidden browsers, to check both show the same fighters: `npx tsx tools/looks/online.ts`. How to use each is at the top of its file.
 
 Rules: no bright red, pink, orange or yellow in any look (red is for cuts, yellow for tells). The one exception is Oxblood (`#5C2328`), a dark brown-red about half as bright as a cut (`#D7262E`) and duller than the paper's red inside, so a fresh slash still pops on it; any other red must stay that dark (checked by `tests/looks.test.ts`); blades stay pale so the guard reads from the blade; one fighter always wears a dark robe and the other a light one (on a tie player 2 flips), so who's who reads at a glance. Default player 1 is still Kami (Indigo dark) and player 2 Sumi (Indigo light). New colour sets, prints or swords are a few lines of data in `looks.ts`; new shapes (a hat, armour) need new pieces in the Blender model.
 
