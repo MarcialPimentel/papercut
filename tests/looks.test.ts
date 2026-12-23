@@ -116,6 +116,25 @@ describe('rule checks', () => {
     }
   });
 
+  // Stripes (2026-11-02) is left out: it covers 45% of the coat, so its dark and light robes can average the same.
+  it('a dark robe stays darker than a light one, in every colour set and under every print but Stripes', () => {
+    const lum = (hex: string) => [1, 3, 5].reduce((t, i, k) => t + [0.299, 0.587, 0.114][k] * parseInt(hex.slice(i, i + 2), 16), 0);
+    const area = (p: [number, number][]) => Math.abs(p.reduce((t, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return t + x * v - u * y; }, 0)) / 2;
+    const covers = OUTFITS.filter((o) => o.id !== 'stripes').flatMap((o) => ['robe_L', 'robe_R'].map((obj) => {
+      const coat = dressPiece(puppet.torso, lookOf({ ...DEFAULT_PICK, outfit: o.id }, 'x')).filter((s) => s.obj === obj);
+      const sum = (paper: boolean) => coat.filter((s) => s.paper === paper).reduce((t, s) => t + area(s.pts as [number, number][]), 0);
+      const cover = sum(false) / sum(true); // the prints' share of the coat
+      expect(cover, o.id).toBeLessThan(0.25);
+      return cover;
+    }));
+    // The coat's average brightness, as seen at fight size: any light robe against any dark one, in any two prints.
+    const most = Math.max(...covers);
+    for (const a of COLOUR_SETS) for (const b of COLOUR_SETS) {
+      const dark = lum(a.robe) * (1 - most) + lum(a.kimono) * most, light = lum(b.kimono) * (1 - most) + lum(b.robe) * most;
+      expect(light - dark, `${b.id} light against ${a.id} dark`).toBeGreaterThan(25);
+    }
+  });
+
   it('every sword keeps the same blade outline, so the reach never changes', () => {
     const steel = puppet.sword.shapes.find((s) => s.role === 'steel')!;
     for (const st of SWORDS) {
@@ -167,6 +186,23 @@ describe("Kami's and Sumi's own pieces with every look (#37 + #38)", () => {
         const cords = prints(sumi, look, side).filter((s) => s.obj.startsWith('sumi_') && s.role === 'kimono' && s.color === '#F2E3C0');
         expect(cords.length, `${encodePick(pick)} ${side}`).toBeGreaterThan(0);
         expect(look.colors.kimono).not.toBe(look.colors.robe);
+      }
+    }
+  });
+
+  it('cranes, checker and sheet music print on the coat and the sleeves of both fighters, inside the paper', () => {
+    for (const v of ['kami', 'sumi'] as const) for (const outfit of ['cranes', 'checker', 'score'] as const) {
+      const p = wornBy(puppet, v), look = lookOf({ ...DEFAULT_PICK, outfit }, 'x'), plain = lookOf({ ...DEFAULT_PICK, outfit: 'plain' }, 'x');
+      for (const n of ['torso', 'arm_L', 'arm_R'] as const) {
+        const shapes = dressPiece(p[n], look);
+        expect(shapes.length, `${v} ${outfit} ${n}`).toBeGreaterThan(dressPiece(p[n], plain).length);
+        for (const s of shapes.filter((s) => !s.paper && /robe_|sleeve_/.test(s.obj))) {
+          const paper = shapes.filter((q) => q.paper && q.obj === s.obj).flatMap((q) => q.pts);
+          for (const k of [0, 1]) for (const pt of s.pts) {
+            expect(pt[k]).toBeGreaterThanOrEqual(Math.min(...paper.map((q) => q[k])) - 1e-6);
+            expect(pt[k]).toBeLessThanOrEqual(Math.max(...paper.map((q) => q[k])) + 1e-6);
+          }
+        }
       }
     }
   });

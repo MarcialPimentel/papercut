@@ -22,11 +22,16 @@ export const COLOUR_SETS: readonly ColourSet[] = [
   { id: 'sky', name: 'Graph blue', robe: '#5F8DB8', kimono: '#F4EFE2', hakama: '#34507A', hakamaDark: '#263B5C' },
   { id: 'plum', name: 'Plum', robe: '#5A3A6C', kimono: '#EFE4D6', hakama: '#47364F', hakamaDark: '#31253A' },
   { id: 'oxblood', name: 'Oxblood', robe: '#5C2328', kimono: '#F0E4CF', hakama: '#3A2A2D', hakamaDark: '#281D20' },
+  { id: 'matcha', name: 'Matcha', robe: '#76854A', kimono: '#F1EBD3', hakama: '#47502F', hakamaDark: '#333A22' },
+  { id: 'wisteria', name: 'Wisteria', robe: '#7F72B4', kimono: '#EFEAF0', hakama: '#443E66', hakamaDark: '#302C4A' },
 ];
 
 export const OUTFITS = [
   { id: 'waves', name: 'Waves', note: 'Waves at the hems, a crest on each sleeve' },
   { id: 'stripes', name: 'Stripes', note: 'Bold stripes down the robe and sleeves' },
+  { id: 'cranes', name: 'Cranes', note: 'Folded paper cranes flying up the coat, one on each sleeve' },
+  { id: 'checker', name: 'Checker', note: 'A checkerboard rising from the hems' },
+  { id: 'score', name: 'Sheet music', note: 'Lines of music with notes across the coat and sleeves' },
   { id: 'plain', name: 'Plain', note: 'A clean robe with just the hem band' },
 ] as const;
 export type OutfitId = (typeof OUTFITS)[number]['id'];
@@ -124,7 +129,7 @@ function hemBands(shapes: Shape[]) {
   return new Set(first.values());
 }
 
-/** Outfit prints: the model's waves and crests, or stripes, or just the hem band. */
+/** Outfit prints: the model's waves and crests, stripes, one of the MOTIFS, or just the hem band. */
 function dressOutfit(input: Shape[], outfit: string): Shape[] {
   const shapes = input.map((s) => (s.role === CORD ? { ...s, role: 'kimono', color: KIMONO } : s));
   if (outfit === 'waves') return shapes;
@@ -143,9 +148,53 @@ function dressOutfit(input: Shape[], outfit: string): Shape[] {
         if (pts.length >= 3) out.push({ pts, role, color, z: s.z + PRINT * 0.6, paper: false, obj: s.obj });
       }
     }
+    const motif = MOTIFS[outfit];
+    if (motif && s.paper && (s.role === 'robe' || s.role === 'kimono') && isRobe(s.obj)) {
+      const [role, color] = s.role === 'robe' ? ['kimono', KIMONO] : ['robe', ROBE];
+      for (const m of motif(bbox(s.pts), !/sleeve/.test(s.obj), s.obj.endsWith('_L') ? 1 : -1)) {
+        const pts = clipConvex(s.pts, m);
+        if (pts.length >= 3) out.push({ pts, role, color, z: s.z + PRINT * 0.6, paper: false, obj: s.obj });
+      }
+    }
   }
   return out;
 }
+
+/** A crane folded from paper, as triangles about 1 wide round (0, 0). */
+const CRANE: Pt[][] = [
+  [[-0.12, -0.05], [0.14, -0.05], [0.02, -0.2]], // body
+  [[-0.1, -0.04], [0.06, -0.04], [-0.24, 0.42]], [[0, -0.04], [0.13, -0.04], [0.2, 0.36]], // wings
+  [[0.11, -0.1], [0.16, -0.02], [0.4, 0.2]], [[0.4, 0.21], [0.35, 0.13], [0.52, 0.1]], // neck, head
+  [[-0.1, -0.1], [-0.12, -0.02], [-0.5, 0.12]], // tail
+];
+/** A crane at (x, y), k wide, mirrored when side is -1 (points reversed, so they still run the same way round). */
+const crane = (x: number, y: number, k: number, side: number) => CRANE.map((t) => {
+  const pts = t.map(([a, b]): Pt => [x + a * k * side, y + b * k]);
+  return side < 0 ? pts.reverse() : pts;
+});
+/** Outfit prints drawn in code: convex shapes for one robe piece with box b, trimmed to the piece afterwards. The
+ *  print is always the other robe colour, and covers under a quarter of the coat, so a dark robe stays dark and a
+ *  light one light (that is how you tell the fighters apart). side: 1 for the _L piece, -1 for the _R piece. */
+const MOTIFS: Partial<Record<string, (b: ReturnType<typeof bbox>, coat: boolean, side: number) => Pt[][]>> = {
+  cranes: (b, coat, side) => (coat ? [...crane(0.3 * side, -0.34, 0.3, side), ...crane(0.19 * side, -0.05, 0.17, side)] : crane((b.x0 + b.x1) / 2, -0.3, 0.27, side)),
+  checker(b, coat) {
+    const out: Pt[][] = [], c = 0.075;
+    for (let r = 0; r < (coat ? 4 : 3); r++) for (let i = -9; i < 9; i++) if ((i + r) & 1) out.push(rect(i * c, b.y0 + r * c, i * c + c, b.y0 + r * c + c));
+    return out;
+  },
+  score(b, coat) {
+    const out: Pt[][] = [], gap = 0.03, r = 0.021;
+    for (const [n, y] of (coat ? [-0.43, -0.2, 0.2] : [-0.42, -0.2]).entries()) {
+      for (let i = 0; i < 5; i++) out.push(rect(b.x0, y + i * gap, b.x1, y + i * gap + 0.007));
+      for (let k = 0; k < 15; k++) {
+        const x = -0.6 + k * 0.085, at = y + ((k * 7 + n * 3) % 5) * gap - 0.004;
+        out.push([[x - r, at - r * 0.5], [x + r * 0.5, at - r * 0.8], [x + r, at + r * 0.5], [x - r * 0.5, at + r * 0.8]], rect(x + r * 0.5, at, x + r, at + 0.1));
+        if (k % 3 === 0) out.push([[x + r, at + 0.1], [x + r, at + 0.07], [x + r + 0.03, at + 0.045], [x + r + 0.03, at + 0.065]]);
+      }
+    }
+    return out;
+  },
+};
 
 /** The sword in a style: same blade outline, new colours, guard and blade print. The model's sword is a handle,
  *  a guard (ink), the blade (steel) and the hilt wrap (accent). */
