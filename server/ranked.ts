@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { entryName, maskRank } from './hiddenNames';
 import { START, badge, rate } from './rating';
 import type { Player, Store } from './store';
-import type { RankInfo, ToClient } from '../src/net/protocol';
+import { beltFor, stampBelt, type RankInfo, type ToClient } from '../src/net/protocol';
 
 export interface RankedPeer {
   send(msg: ToClient): void;
@@ -95,6 +95,9 @@ export class Ranked {
 
   rating(peer: RankedPeer) { return peer.pid ? this.players.get(peer.pid)?.rating ?? START.rating : START.rating; }
   info(peer: RankedPeer): RankInfo | null { const p = peer.pid && this.players.get(peer.pid); return p ? rankInfo(p) : null; }
+
+  /** A player's look with the belt their rating has earned. No belt when the server doesn't know them. */
+  belted(peer: RankedPeer & { look?: string }) { return stampBelt(peer.look ?? '', beltFor(this.info(peer))); }
 
   /** Pairs to start now: closest ratings first, within what each player's wait allows. */
   match(): [RankedPeer, RankedPeer][] {

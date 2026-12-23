@@ -11,7 +11,7 @@ import { Controls, type Command } from './input';
 import { keysFor, navigate, renderPrompts, restartLabel, setupControlsScreen } from './controlsUi';
 import { Net } from './net/client';
 import { Rollback, type RollbackSink } from './net/rollback';
-import { BYE_SLOT, cleanName, normalizeCode, type RankInfo, type ToClient } from './net/protocol';
+import { BYE_SLOT, beltFor, beltIn, cleanName, normalizeCode, type Belt, type RankInfo, type ToClient } from './net/protocol';
 import { Spectator } from './net/spectator';
 import { ReplayPlayer, type ReplayInputs } from './net/replay';
 import { engine } from './audio/engine';
@@ -101,12 +101,14 @@ const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 // ---------- looks (issue #38) ----------
 /** Dress both fighters: seat 0 and seat 1, with the who's-who rule (one dark robe, one light). */
-function dress(a: Pick, b: Pick) {
+function dress(a: Pick, b: Pick, belts: [Belt | null, Belt | null] = [myBelt(), null]) {
   const [p0, p1] = pairPicks(a, b);
-  view.setLooks([lookOf(p0, LOOKS[0].name), lookOf(p1, LOOKS[1].name)]);
+  view.setLooks([lookOf(p0, LOOKS[0].name, belts[0]), lookOf(p1, LOOKS[1].name, belts[1])]);
 }
+/** Your rank belt, once the server has told you your standing. Bots and Sumi never wear one. */
+const myBelt = () => beltFor(myRank);
 /** The looks from a 'start' or 'match' message ('' or anything unknown is the default Kami / Sumi look). */
-const dressOnline = (looks?: [string, string]) => dress(decodePick(looks?.[0], DEFAULT_PICK), decodePick(looks?.[1], SUMI_PICK));
+const dressOnline = (looks?: [string, string]) => dress(decodePick(looks?.[0], DEFAULT_PICK), decodePick(looks?.[1], SUMI_PICK), [beltIn(looks?.[0]), beltIn(looks?.[1])]);
 /** Your look, as sent to the server with every request to play. */
 const myLook = () => encodePick(myPick());
 
@@ -605,7 +607,7 @@ $('#bDefSolo').addEventListener('click', () => startPractice(false, true));
 $('#bDefRoom').addEventListener('click', () => { onlineAsk = 'room'; showMenu('host'); ensureNet(() => net.send({ t: 'host', cfg: DEFENCE_CFG, name: myName(), look: myLook() })); });
 $('#bDefBack').addEventListener('click', () => showMenu('main'));
 $('#bHowTo').addEventListener('click', () => showMenu('howto'));
-const fighterScreen = new FighterScreen($<HTMLCanvasElement>('#fCanvas'), $('#fPicks'), $('#fWho'), $<HTMLInputElement>('#fName'), $('#fNameTag'), view.physics, (p) => { if (mode.kind === 'menu') dress(p, SUMI_PICK); });
+const fighterScreen = new FighterScreen($<HTMLCanvasElement>('#fCanvas'), $('#fPicks'), $('#fWho'), $<HTMLInputElement>('#fName'), $('#fNameTag'), $('#fBelt'), view.physics, (p) => { if (mode.kind === 'menu') dress(p, SUMI_PICK); });
 $('#bFighter').addEventListener('click', () => showMenu('fighter'));
 $('#bFighterDone').addEventListener('click', () => showMenu('main'));
 $('#bHowToBack').addEventListener('click', () => showMenu('main'));
@@ -846,9 +848,9 @@ net.onMessage = (m: ToClient) => {
         : m.ranks ? [m.ranks[0].name, m.ranks[1].name] : null, m.looks);
       hud.ranks = m.ranks ?? null; hud.rankNote = ''; hud.setNames();
       break;
-    case 'rank': myRank = m.you; showRank(); if (m.you.placed) unlock(forDivision(m.you.division)); break;
+    case 'rank': myRank = m.you; showRank(); if (mode.kind === 'menu') dress(myPick(), SUMI_PICK); fighterScreen.setBelt(myBelt()); if (m.you.placed) unlock(forDivision(m.you.division)); break;
     case 'ranked': {
-      myRank = m.you; showRank();
+      myRank = m.you; showRank(); fighterScreen.setBelt(myBelt());
       if (m.you.placed) unlock(forDivision(m.you.division));
       const pts = `${m.delta >= 0 ? '+' : ''}${m.delta}`;
       hud.rankNote = `${m.won ? 'Win' : 'Loss'} ${pts}: ${m.you.placed ? `${m.you.division} ${m.you.points}` : m.you.division}.`;

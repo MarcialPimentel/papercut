@@ -41,7 +41,7 @@ export async function openGame(browser, url, { w = 1920, h = 1080, scale = 1, st
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: scale });
   page.on('pageerror', (e) => console.error('page error:', e.message));
   await page.addInitScript({ content: `window.__STORE_CFG = ${JSON.stringify({ audioSecs, seed, storage, mathSeed })};\n${director}` });
-  await page.goto(url);
+  await page.goto(url, { timeout: 90000 }); // a busy PC can take a while
   await page.waitForFunction(() => window.__pc && window.__store, null, { timeout: 60000 });
   // Let the models and fonts load (real time), drawing the menu on the fake clock meanwhile.
   for (let i = 0; i < 20; i++) { await tick(page, 1 / FPS); await page.waitForTimeout(100); }

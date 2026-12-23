@@ -6,6 +6,7 @@ import type { MatchCfg } from '../sim/config';
 
 // `look`: the player's chosen look as a short code (render/looks.ts). It is only drawn, never part of the fight,
 // so it travels once with the request to play and comes back in 'start' / 'match' as `looks` (seat 0, seat 1).
+// There the server adds each player's rank belt to the code (stampBelt); a belt sent by a browser is dropped.
 export type ToServer =
   | { t: 'hello'; guard: 'flick' | 'cursor' | 'pad'; id?: string } // how this player guards (for the stats) and this browser's ranked token
   | { t: 'ranked'; name?: string; look?: string } // join the ranked queue
@@ -44,8 +45,27 @@ export interface BracketMatch { a: number | null; b: number | null; winner: numb
 /** A free pass in a bracket. */
 export const BYE_SLOT = -1;
 
-/** A look code as the server keeps it: short lowercase letters, digits and dots, or '' (the default look). */
-export const cleanLook = (x: unknown) => (typeof x === 'string' && /^[a-z0-9.]{1,40}$/.test(x) ? x : '');
+/** Parts of a look code the player picks (colours, robe side, outfit, sword, fighter). */
+const LOOK_PARTS = 5;
+/** A look code as the server keeps it: short lowercase letters, digits and dots, or '' (the default look).
+ *  Anything after the player's own parts is dropped: the rank belt goes there, and only the server adds it. */
+export const cleanLook = (x: unknown) => (typeof x === 'string' && /^[a-z0-9.]{1,40}$/.test(x) ? x.split('.').slice(0, LOOK_PARTS).join('.') : '');
+
+/** The rank belts, lowest first: 'placing' is a player still in their placement matches, the rest one per division. */
+export const BELTS = ['placing', 'tissue', 'newsprint', 'cardstock', 'washi', 'gold'] as const;
+export type Belt = (typeof BELTS)[number];
+const BELT_OF: Record<string, Belt> = { Tissue: 'tissue', Newsprint: 'newsprint', Cardstock: 'cardstock', Washi: 'washi', 'Gold Leaf': 'gold' };
+/** The belt a ranked standing earns (null: no standing known, so no belt). */
+export const beltFor = (r: Pick<RankInfo, 'division' | 'placed'> | null | undefined): Belt | null => (!r ? null : r.placed ? BELT_OF[r.division] ?? null : 'placing');
+/** Server only: add a player's belt to their look code, as the part after their own ("" stays the default look). */
+export function stampBelt(look: string, belt: Belt | null): string {
+  if (!belt) return look;
+  const parts = look.split('.').slice(0, LOOK_PARTS);
+  while (parts.length < LOOK_PARTS) parts.push('');
+  return [...parts, belt].join('.');
+}
+/** The belt in a look code from the server (null: none, or one this game doesn't know). */
+export const beltIn = (look: unknown): Belt | null => (typeof look === 'string' && BELTS.find((b) => b === look.split('.')[LOOK_PARTS])) || null;
 
 /** Longest name a player can pick. */
 export const NAME_MAX = 14;

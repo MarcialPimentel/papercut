@@ -49,6 +49,8 @@ The title screen lists the modes in this order: Ranked, Fight a friend, Endless,
 
 On the main menu, **Your fighter** opens your name and the look picker. **Name** is what rivals see over your health strip online, in tournaments, Ranked and the Endless leaderboard (up to 14 letters, numbers, spaces and _ . ' -). It shows in a tag under the preview while you type and is saved when you press Enter or leave the box. Leave it empty and you get a "Ronin" name with four letters and numbers. At the top, next to the title, pick **Kami** (topknot, wide sleeves) or **Sumi** (long hair, tied-back sleeves). Then the look picker: 6 colour sets, dark or light robe, 3 outfit prints and 4 sword styles, with a 3D preview that turns its guard high and low. **Page** only changes the preview's background, to check the look on each spread. Your pick is saved in this browser and sent to your rival when an online fight starts. One fighter always wears a dark robe and the other a light one: if you both pick the same side, player 2's robe flips. Looks never change the fight (every sword has the same reach). Endless bots wear random looks.
 
+**Rank belt:** under the coat your fighter wears the paper of your Ranked division: string until your 5 placement matches are done, then Tissue, Newsprint, Cardstock, Washi or Gold Leaf. Its name is in a tag under the preview. You can't pick it; it comes from the server and changes with your division. Rivals and tournament watchers see it in every online mode. Bots wear none.
+
 **Title-screen leaderboard:** the panel out on the right side of the title screen (below the menu on a narrow window; the title screen fits without scrolling down to 1280x720) switches between Ranked (top 10 by rating, division and points) and Endless (top 10 best runs). Your own place shows underneath, and the game remembers which one you picked.
 
 ## Replays
@@ -57,6 +59,7 @@ On the title screen, **Replays** lists your last 20 online fights (quick match, 
 
 ## What to try
 
+- **Rank belts (2026-12-23):** open Your fighter while online: the belt under your coat should match the division on the Ranked button. Fight a friend (or a second browser): do you both see both belts? Can you tell your rival's rank mid-fight without it pulling your eye off their sword?
 - **Tutorial (2026-11-02):** play it from start to finish without reading How to play. Does every step make sense from its one line? Where did you get stuck, and did the hint (after 3 tries) help? At the end, could you say what a counter cut is? Then switch Guard to Cursor in Settings and replay the first step: the prompt should talk about the crosshair instead of flicks. With a controller: start the tutorial with A, check every prompt names pad buttons (left stick, RB, RT, B, A), and that LT skips a step.
 - **Guard:** block a light, then a heavy (a heavy chips a sliver of strip through a block).
 - **Parry into riposte:** keep the wrong guard, flick the mouse to the right height just before their slash lands ("Parry"), then click at once: your slash is a riposte (fast, heavy damage, can't be parried).

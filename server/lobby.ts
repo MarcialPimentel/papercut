@@ -120,7 +120,7 @@ export class Lobby {
         // Every bracket match must end, so endless rounds aren't allowed in a tournament.
         const cfg = cleanCfg(m.cfg);
         if (cfg.wins === 0) cfg.wins = DEFAULT_CFG.wins;
-        const tn = new Tourney(this.newCode(), cfg, this.rand, this.later, this.record);
+        const tn = new Tourney(this.newCode(), cfg, this.rand, this.later, this.record, (q) => this.lookOf(q));
         this.tourneys.set(tn.code, tn);
         this.tourneyOf.set(p, tn);
         tn.add(p, m.name);
@@ -214,6 +214,9 @@ export class Lobby {
   /** The server is about to stop: unfinished ranked matches end without a result, and no new ones start. */
   shutdown() { this.stopping = true; }
 
+  /** A player's look as everyone sees it: their own picks, plus the rank belt from the server's ratings. */
+  private lookOf(p: { look?: string; pid?: string; send(m: ToClient): void }) { return this.ranked?.belted(p) ?? p.look ?? ''; }
+
   private newCode() {
     let code = '';
     do {
@@ -246,7 +249,7 @@ export class Lobby {
     const mode = r.ranked ? 'ranked' : r.quick ? 'quick' : 'room';
     const a = r.ranked && this.ranked?.info(r.host), b = r.ranked && this.ranked?.info(guest);
     const extra = a && b ? { ranks: [maskRank(a), maskRank(b)] as [RankInfo, RankInfo] } : {};
-    const looks: [string, string] = [r.host.look ?? '', guest.look ?? ''];
+    const looks: [string, string] = [this.lookOf(r.host), this.lookOf(guest)];
     // Ranked names come from the ranked record (it fills in a Ronin name); otherwise the names the players sent.
     const names: [string, string] = a && b ? [a.name, b.name] : [r.host.name || 'Kami', guest.name || 'Sumi'];
     const ref = new Referee(mode, r.cfg, delay, [r.host.guard ?? '', guest.guard ?? ''], (rec) => {

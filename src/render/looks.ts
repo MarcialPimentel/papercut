@@ -8,6 +8,8 @@
 import { clipConvex, type Pt } from './paper2d';
 import type { Look } from './common';
 import type { Piece, Shape, Variant } from './puppet';
+import { beltShapes } from './belts';
+import { stampBelt, type Belt } from '../net/protocol';
 
 export interface ColourSet { id: string; name: string; robe: string; kimono: string; hakama: string; hakamaDark: string }
 /** Dark side: `robe` over `kimono`. Light side: the two swapped. Hakama stays. No bright red, pink, orange or
@@ -87,11 +89,12 @@ export function randomPick(rand: () => number): Pick {
   return { set: any(COLOUR_SETS).id, light: rand() < 0.5, outfit: any(OUTFITS).id, sword: any(SWORDS).id, fighter: any(FIGHTERS).id };
 }
 
-/** The look the fighter is drawn with: colours by Blender material role, plus the outfit and sword. */
-export function lookOf(p: Pick, name: string): Look {
+/** The look the fighter is drawn with: colours by Blender material role, plus the outfit and sword, and the rank
+ *  belt the server says this player has earned (null: none, as on bots and on players the server doesn't know). */
+export function lookOf(p: Pick, name: string, belt: Belt | null = null): Look {
   const c = byId(COLOUR_SETS, p.set) ?? COLOUR_SETS[0];
   const [robe, kimono] = p.light ? [c.kimono, c.robe] : [c.robe, c.kimono];
-  return { name, key: encodePick(p), colors: { robe, kimono, hakama: c.hakama, hakamaDark: c.hakamaDark }, outfit: p.outfit, sword: p.sword, variant: p.fighter };
+  return { name, key: stampBelt(encodePick(p), belt), belt, colors: { robe, kimono, hakama: c.hakama, hakamaDark: c.hakamaDark }, outfit: p.outfit, sword: p.sword, variant: p.fighter };
 }
 
 // ---------- dressing the pieces ----------
@@ -176,14 +179,15 @@ function dressSword(shapes: Shape[], st: SwordStyle): Shape[] {
 }
 
 const dressed = new WeakMap<Piece, Map<string, Shape[]>>();
-/** A piece's shapes for a look (cached). Nothing changes the paper outline except the sword's guard. */
+/** A piece's shapes for a look (cached). The rank belt is extra paper under the coat. Nothing changes the paper outline except the sword's guard. */
 export function dressPiece(piece: Piece, look: Look): Shape[] {
-  const key = `${look.outfit ?? 'waves'}|${look.sword ?? 'katana'}`;
+  const belt = piece.name === 'torso' ? look.belt : null, key = `${look.outfit ?? 'waves'}|${look.sword ?? 'katana'}|${belt ?? ''}`;
   let m = dressed.get(piece);
   if (!m) { m = new Map(); dressed.set(piece, m); }
   let out = m.get(key);
   if (!out) {
     out = piece.name === 'sword' ? dressSword(piece.shapes, byId(SWORDS, look.sword ?? '') ?? SWORDS[0]) : dressOutfit(piece.shapes, look.outfit ?? 'waves');
+    if (belt) out = [...out, ...beltShapes(belt)];
     out.sort((a, b) => a.z - b.z);
     m.set(key, out);
   }
