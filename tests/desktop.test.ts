@@ -48,7 +48,7 @@ describe('fight version', () => {
 describe('display settings', () => {
   it('keeps known values and replaces anything else with the defaults', () => {
     expect(cleanDisplay(null)).toEqual(DEFAULT_DISPLAY);
-    expect(cleanDisplay({ fullscreen: false, scale: 0.75, fps: 144, vsync: false })).toEqual({ fullscreen: false, scale: 0.75, fps: 144, vsync: false });
+    expect(cleanDisplay({ fullscreen: false, scale: 0.75, fps: 144, vsync: false })).toEqual({ fullscreen: false, scale: 0.75, fps: 144, vsync: false, text: 'normal' });
     expect(cleanDisplay({ fullscreen: 'yes', scale: 7, fps: 61 })).toEqual(DEFAULT_DISPLAY);
   });
 

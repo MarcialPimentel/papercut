@@ -1,6 +1,7 @@
 // Display settings from the Settings screen. Volume and guard style keep their own keys (audio engine, controls).
 // The desktop app's main process also reads this key at launch (fullscreen, vsync), so keep the names stable.
 
+import { TEXT_SIZES, type TextSize } from './readability';
 import { store } from './store';
 
 export const SETTINGS_KEY = 'papercut.settings';
@@ -14,11 +15,13 @@ export interface Display {
   fps: number;
   /** Desktop app only: wait for the screen's refresh (no tearing). Off lets the frame cap go above the screen's rate. */
   vsync: boolean;
+  /** How big all text is. Kept per PC with the display settings. */
+  text: TextSize;
 }
 
 export const FPS_CHOICES = [0, 30, 60, 120, 144, 240] as const;
 export const SCALE_CHOICES = [0.5, 0.67, 0.75, 0.85, 1] as const;
-export const DEFAULT_DISPLAY: Display = { fullscreen: true, scale: 1, fps: 0, vsync: true };
+export const DEFAULT_DISPLAY: Display = { fullscreen: true, scale: 1, fps: 0, vsync: true, text: 'normal' };
 
 /** Keep only known values, so a hand-edited or old file can't break the game. */
 export function cleanDisplay(v: unknown): Display {
@@ -29,6 +32,7 @@ export function cleanDisplay(v: unknown): Display {
     scale: pick(o.scale, SCALE_CHOICES, DEFAULT_DISPLAY.scale),
     fps: pick(o.fps, FPS_CHOICES, DEFAULT_DISPLAY.fps),
     vsync: typeof o.vsync === 'boolean' ? o.vsync : DEFAULT_DISPLAY.vsync,
+    text: pick(o.text, TEXT_SIZES, DEFAULT_DISPLAY.text),
   };
 }
 

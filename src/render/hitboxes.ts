@@ -1,10 +1,13 @@
 // The hitbox view (H): draws what the fight checks, over the art, so you can see whether a hit should land.
 // Each fighter's body is a box (green; red while open to a counter cut). A slash shows its cut line out to the
 // blade's tip: faint while winding up (where it will reach, step-in included), solid while it cuts.
+// With Colour help on, an open body is also crossed out, a stunned one has one diagonal, and a slash still winding
+// up is a dashed line, so none of it needs colour.
 // Drawing only: it reads the fight and never changes it.
 
 import * as THREE from 'three';
 import { AIR_CUT, BODY, MOVES, RULES } from '../sim/rules';
+import { colourHelp } from '../readability';
 import { airCut, slashLine, type Fighter, type State } from '../sim/sim';
 
 const Z = 0; // in the fighters' plane (drawn on top of everything)
@@ -40,6 +43,14 @@ export class Hitboxes {
     this.seg(x1, y1, x2, y1, c); this.seg(x2, y1, x2, y2, c); this.seg(x2, y2, x1, y2, c); this.seg(x1, y2, x1, y1, c);
   }
 
+  private dashed(x1: number, y1: number, x2: number, y2: number, c: THREE.Color) {
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const a = i / n, b = (i + 0.5) / n;
+      this.seg(x1 + (x2 - x1) * a, y1 + (y2 - y1) * a, x1 + (x2 - x1) * b, y1 + (y2 - y1) * b, c);
+    }
+  }
+
   update(s: State) {
     if (!this.on) return;
     this.n = 0;
@@ -51,7 +62,10 @@ export class Hitboxes {
   private fighter(f: Fighter) {
     const open = (f.state === 'wind' && f.atk === 'heavy') || (f.state === 'recover' && f.whiffed && f.t < RULES.missOpen);
     const body = open ? RED : f.state === 'stagger' || f.state === 'stun' || f.state === 'taunt' ? GOLD : GREEN;
-    this.box(f.x - BODY.half, f.y + BODY.feet, f.x + BODY.half, f.y + BODY.top, body);
+    const x1 = f.x - BODY.half, y1 = f.y + BODY.feet, x2 = f.x + BODY.half, y2 = f.y + BODY.top;
+    this.box(x1, y1, x2, y2, body);
+    if (colourHelp.on && body !== GREEN) this.seg(x1, y1, x2, y2, body);
+    if (colourHelp.on && body === RED) this.seg(x1, y2, x2, y1, body);
     if (f.state !== 'wind' && f.state !== 'active') return;
     const M = MOVES[f.atk];
     // While winding up: where the slash will reach once the step-in is done (none in the air). While cutting: its reach now.
@@ -59,8 +73,9 @@ export class Hitboxes {
     const tip = f.x + f.facing * (M.reach + left), y = slashLine(f, M.reach).y;
     const c = f.state === 'active' ? BLADE : FAINT;
     // A level cut from the centre; the air cut slopes down from the hilt to the tip.
-    if (airCut(f)) this.seg(f.x + f.facing * (AIR_CUT.hiltX + left), slashLine(f, 0).y, tip, y, c);
-    else this.seg(f.x, y, tip, y, c);
+    const line = colourHelp.on && f.state === 'wind' ? this.dashed.bind(this) : this.seg.bind(this);
+    if (airCut(f)) line(f.x + f.facing * (AIR_CUT.hiltX + left), slashLine(f, 0).y, tip, y, c);
+    else line(f.x, y, tip, y, c);
     this.seg(tip, y - 0.12, tip, y + 0.12, c);
   }
 }
