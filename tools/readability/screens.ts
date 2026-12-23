@@ -173,6 +173,8 @@ export async function checkFit(win: BrowserContext, url: string, names: string[]
 /** Every screen a player reads, and how to get there from a freshly opened page. */
 export const SCREENS: Record<string, { opts?: PageOpts; go: (p: Page) => Promise<void> }> = {
   title: { go: async () => {} },
+  // The title at its tallest: the Endless board with its extra button, and the desktop app's Quit.
+  titleEndless: { opts: {}, go: async (p) => { await p.evaluate(() => { document.getElementById('bQuit')!.hidden = false; }); await click(p, '[data-side=endless]'); await p.waitForTimeout(150); } },
   welcome: { opts: { fresh: true }, go: async () => {} },
   friend: { go: (p) => click(p, '#bFriendMenu') },
   rules: { go: async (p) => { await click(p, '#bFriendMenu'); await click(p, '#bFriend'); } },
@@ -246,6 +248,12 @@ export const problems = (page: Page) => page.evaluate(() => {
   }
   for (const s of document.querySelectorAll<HTMLElement>('.menu, .note')) if (seen(s) && s.scrollWidth > s.clientWidth + 1) out.push(`scrolls sideways: ${name(s)}`);
   for (const s of document.querySelectorAll<HTMLElement>('.bind-table, .tbody')) if (seen(s) && s.scrollWidth > s.clientWidth + 1) out.push(`scrolls sideways: .${s.className} by ${s.scrollWidth - s.clientWidth}`);
+  // The title screen shows whole, shadows and all, with nothing to scroll (longer menus may scroll).
+  const title = document.querySelector<HTMLElement>('.menu .card:has(> [data-screen="main"]:not([hidden]))');
+  if (title && seen(title)) for (const c of [title, document.getElementById('sideBoard')!]) {
+    const r = c.getBoundingClientRect();
+    if (seen(c) && (r.top < 0 || r.bottom + 8 > H)) out.push(`the title screen doesn't fit: ${name(c)} ends at ${Math.round(r.bottom)} of ${H}`);
+  }
   // A drop-down shows its longest choice in full.
   for (const s of document.querySelectorAll<HTMLSelectElement>('select')) {
     if (!seen(s)) continue;
@@ -256,7 +264,7 @@ export const problems = (page: Page) => page.evaluate(() => {
     if (need > room + 1) out.push(`drop-down cut by ${Math.round(need - room)}: ${name(s)}`);
   }
   // 2. Blocks over each other.
-  const blocks = (noteOpen ? '.note-card' : inMenu ? '.menu .card, .fbk .hbtn' : '.bar, .clock, .opts, .tut-card, .status, .replaybar, .rematch .mbtn, .banner > div, .soundbox, .build, .hud-chips').split(', ')
+  const blocks = (noteOpen ? '.note-card' : inMenu ? '.menu .card, .fbk .hbtn, .build' : '.bar, .clock, .opts, .tut-card, .status, .replaybar, .rematch .mbtn, .banner > div, .soundbox, .build, .hud-chips').split(', ')
     .flatMap((q) => [...document.querySelectorAll<HTMLElement>(q)]).filter(seen);
   for (let i = 0; i < blocks.length; i++) for (let j = i + 1; j < blocks.length; j++) {
     const a = blocks[i].getBoundingClientRect(), b = blocks[j].getBoundingClientRect();

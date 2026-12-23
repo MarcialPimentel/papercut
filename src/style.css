@@ -327,8 +327,23 @@ kbd { font: 700 calc(12px * var(--text-scale)) var(--body); border: 1.5px solid 
 .big-text .replaybar { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 54px * var(--text-scale)); }
 .big-text .card:has(> [data-screen="bracket"]:not([hidden])) { width: min(860px, 100%); }
 .big-text .bracket .col { grid-template-columns: minmax(0, 1fr); }
-.big-text .side li { grid-template-columns: 2.5ch minmax(0, 1fr); row-gap: 0; }   /* the division under the name, so names stay whole */
-.big-text .side li > :last-child { grid-column: 2; }
+/* The title screen always shows whole: a smaller logo, and a wider leaderboard with one line per player. */
+.big-text .menu .card:has(> [data-screen="main"]:not([hidden])) h1 img { width: min(300px, 100%); }
+@media (max-height: 790px) { .big-text .menu .card:has(> [data-screen="main"]:not([hidden])) h1 img { width: min(230px, 100%); } }
+.big-text .menu .side { width: calc(340px * var(--text-scale)); }
+@media (min-width: 1264px) and (max-width: 1779px) {   /* side by side, sized as in a 1280 window: a third column would be too narrow */
+  .big-text .menu:has(#sideBoard:not([hidden])) { grid-template-columns: auto auto; justify-content: safe center; padding-left: 132px; }   /* clear of the Feedback button */
+  .big-text .menu:has(#sideBoard:not([hidden])) > .card:first-child { grid-column: 1; width: 560px; }
+  .big-text .menu .side { grid-column: 2; padding: 18px; gap: 12px; }
+  .big-text .menu .side .big { font-size: calc(26px * var(--text-scale)); }
+  .big-text .side li { padding: 5px 10px; font-size: calc(15px * var(--text-scale)); gap: 8px; }
+  .big-text .side li .muted { font-size: calc(13px * var(--text-scale)); }
+}
+@media (min-width: 1780px) { .big-text .menu .side { width: min(calc(420px * var(--text-scale)), calc(100% - 32px)); } }
+@media (max-width: 1263px) {   /* no room beside the menu: the leaderboard goes under it */
+  .big-text .menu:has(#sideBoard:not([hidden])) { grid-template-columns: 1fr; justify-items: center; }
+  .big-text .menu .side { width: min(520px, 100%); }
+}
 .big-text .board li.muted, .big-text .side li.muted { display: block; }   /* "No runs yet" is one line of text, not a row */
 .big-text .link { flex-wrap: wrap; }
 .big-text .link input { flex-basis: 100%; }
