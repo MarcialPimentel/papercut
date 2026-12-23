@@ -12,6 +12,7 @@ import { airCut, type Fighter } from '../sim/sim';
 import { C, D, clamp, easeIn, lerp, type Look } from './common';
 import { ccw, clipConvex, clipHalf, offset, slashLens, type Line, type Pt } from './paper2d';
 import { dressPiece } from './looks';
+import { colourHelp } from '../readability';
 import { PIECE_NAMES, SCALE, loadPuppet, wornBy, type Piece, type Variant, type PieceName, type Puppet } from './puppet';
 import type { PaperPhysics } from './physics';
 import { spawnNudge } from './page';
@@ -23,6 +24,7 @@ const BODY_EDGE: [string, number, number][] = [[RIM, 0.04, -0.15], [C.ink, 0.025
 // The sword's own outline, just behind the sword.
 const SWORD_EDGE: [string, number, number][] = [[RIM, 0.022, -0.004], [C.ink, 0.013, -0.003]];
 const SEAM = 0.016; // the ink line round every paper piece, seen wherever it overlaps paper behind it
+const TORN = 0.014; // Colour help: the torn white paper edge round a red slash, so it shows on a dark robe without the red
 const GAP = 0.02; // the paper stops this short of a K.O. cut, so a thin red edge shows
 const MAX_PILES = 5; // Endless: halves of the last 5 cut bots stay on the page
 const SWORD: PieceName = 'sword';
@@ -55,7 +57,7 @@ function pieceGeo(piece: Piece, look: Look, marks: Pt[][], cut: Line | null): Pi
   const sword = piece.name === SWORD;
   const keep = (p: Pt[], gap: number) => (cut ? clipHalf(p, cut, gap) : p);
   const add = (list: THREE.BufferGeometry[], p: Pt[], depth: number, col: THREE.Color, z: number) => { if (p.length >= 3) list.push(slab(p, depth, col, z)); };
-  const ink = new THREE.Color(C.ink), red = new THREE.Color(C.red);
+  const ink = new THREE.Color(C.ink), red = new THREE.Color(C.red), white = new THREE.Color(C.white);
   const papers = dressPiece(piece, look).filter((s) => s.paper), back = Math.min(...papers.map((s) => s.z));
   for (const s of dressPiece(piece, look)) {
     const col = new THREE.Color(look.colors[s.role] ?? s.color);
@@ -64,6 +66,7 @@ function pieceGeo(piece: Piece, look: Look, marks: Pt[][], cut: Line | null): Pi
     add(out.flat, keep(offset(s.pts, SEAM), GAP), T * 0.6, ink, s.z);
     if (cut) add(out.flat, clipHalf(s.pts, cut), T * 0.8, red, s.z);
     add(out.lit, keep(s.pts, GAP), T, col, s.z);
+    if (!sword && colourHelp.on) for (const lens of marks) add(out.flat, keep(clipConvex(s.pts, offset(lens, TORN)), GAP), T * 1.2, white, s.z);
     if (!sword) for (const lens of marks) add(out.flat, keep(clipConvex(s.pts, lens), GAP), T * 1.3, red, s.z);
   }
   return out;

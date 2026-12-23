@@ -15,6 +15,7 @@ const CLOUD_KEYS = [
   'papercut.guard',
   'papercut.volume',
   'papercut.tutorial',
+  'papercut.colourHelp', // shapes as well as colours: belongs to the player, not the PC
   'papercut.stats', // "Play stats" on or off: the player's choice follows them
 ];
 

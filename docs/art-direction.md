@@ -64,6 +64,19 @@ Rules: no bright red, pink, orange or yellow in any look (red is for cuts, yello
 
 **Readability:** the blade angle shows the guard (high points up at the rival's head, low points down), the robe colours show who's who, and the outline holds the figure against any paper.
 
+**Colour help (Settings, off by default, since 2026-12-23).** The palette and the red rule stay; what red, green or yellow says on its own also gets a shape:
+
+| What | Everyone sees | With Colour help |
+|---|---|---|
+| Slash that cut someone / slash that missed | A thin red line / a thin ink line | The cut's line is broad and double, white down the middle; the miss stays thin |
+| Cuts on a robe | A red slash | The slash gets a torn white paper edge, so it shows on dark, Pine and Kraft robes |
+| Hitbox view (H): fine / stunned / open to a counter cut | Green / gold / red box | Empty box / one diagonal / crossed out; a slash still winding up is dashed |
+| Dojo Defense track: the page you're on, the two covers | Red cell, grey cells | A dot in the cell, hatched cells |
+| Your own name in the bracket and on leaderboards | Red text, yellow row | A small arrow in front of it |
+| The picked button on a controller | Red ring | A double ink ring on yellow |
+
+Already fine without it, because a word, shape or brightness step carries it: Block / Parry / Clash / Feint stickers, the health strip, round diamonds, the dummy's glint (an outlined star) and dark robe against light robe.
+
 Deviation from the brief, on purpose: the red sun in Marz's character sheet stays yellow in the game, because red is only for cuts.
 
 ## Setting and names

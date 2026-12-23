@@ -23,6 +23,7 @@ import { DEFAULT_PICK, SUMI_PICK, decodePick, encodePick, lookOf, pairPicks, ran
 import { FighterScreen, myPick } from './fighter-screen';
 import { myName, saveName } from './name';
 import { loadDisplay, saveDisplay, skipFrame } from './settings';
+import { applyColourHelp, applyTextSize, colourHelp, loadColourHelp, setColourHelp, type TextSize } from './readability';
 import { desktop, store } from './store';
 import { DEFENCE_CFG, ENDLESS_CFG, TRAINING_CFG, cleanCfg, roundsLabel, type MatchCfg } from './sim/config';
 import { Dummy } from './sim/dummy';
@@ -663,6 +664,8 @@ function fillSettings() {
   $<HTMLSelectElement>('#setScale').value = String(display.scale);
   $<HTMLSelectElement>('#setFps').value = String(display.fps);
   $<HTMLSelectElement>('#setVsync').value = display.vsync ? 'on' : 'off';
+  $<HTMLSelectElement>('#setText').value = display.text;
+  $<HTMLSelectElement>('#setColours').value = colourHelp.on ? 'on' : 'off';
   $<HTMLSelectElement>('#setGuard').value = controls.guardStyle;
   $<HTMLSelectElement>('#setStats').value = statsOn() ? 'on' : 'off';
   syncVolumeInputs();
@@ -676,13 +679,16 @@ function readSettings() {
     scale: Number($<HTMLSelectElement>('#setScale').value),
     fps: Number($<HTMLSelectElement>('#setFps').value),
     vsync: $<HTMLSelectElement>('#setVsync').value === 'on',
+    text: $<HTMLSelectElement>('#setText').value as TextSize,
   };
   saveDisplay(display);
   view.setScale(display.scale);
+  applyTextSize(display.text);
 }
 $('#setWindow').addEventListener('change', () => { readSettings(); setFullscreen(display.fullscreen); });
-for (const id of ['#setScale', '#setFps', '#setVsync']) $(id).addEventListener('change', readSettings);
+for (const id of ['#setScale', '#setFps', '#setVsync', '#setText']) $(id).addEventListener('change', readSettings);
 $('#setGuard').addEventListener('change', () => { controls.setGuardStyle($<HTMLSelectElement>('#setGuard').value === 'cursor' ? 'cursor' : 'flick'); showGuardStyle(); sayHello(); });
+$('#setColours').addEventListener('change', () => setColourHelp($<HTMLSelectElement>('#setColours').value === 'on'));
 $('#setStats').addEventListener('change', () => { setStatsOn($<HTMLSelectElement>('#setStats').value === 'on'); });
 $('#settingsForm').addEventListener('submit', (e) => { e.preventDefault(); showMenu('main'); });
 $('#bSettings').addEventListener('click', () => showMenu('settings'));
@@ -697,6 +703,8 @@ if (desktop) {
   });
 }
 view.setScale(display.scale);
+applyTextSize(display.text);
+applyColourHelp(loadColourHelp());
 let setupFor: 'room' | 'tourney' = 'room';
 function openSetup(kind: 'room' | 'tourney') {
   setupFor = kind;

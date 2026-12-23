@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { C, easeIn, easeOut } from './common';
+import { colourHelp } from '../readability';
 
 interface Anim { t: number; dur: number; fn(k: number): void; done(): void }
 interface Fleck { m: THREE.Mesh; v: THREE.Vector3; s: THREE.Vector3; rest: boolean }
@@ -31,6 +32,20 @@ export class Fx {
     m.renderOrder = 10; halo.renderOrder = 9; m.position.set(x, y, 0.7); halo.position.set(x, y, 0.69); m.rotation.z = halo.rotation.z = ang;
     this.scene.add(m, halo);
     const mm = m.material as THREE.MeshBasicMaterial, hm = halo.material as THREE.MeshBasicMaterial;
+    // Colour help: a line that cut someone is a broad double line (white down the middle); a miss, a block or a
+    // clash stays one thin line. Without red to go by, the two look the same.
+    if (colourHelp.on && color === C.red) {
+      const core = new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial({ color: C.white, transparent: true, depthTest: false }));
+      core.renderOrder = 11; core.position.set(x, y, 0.71); core.rotation.z = ang;
+      this.scene.add(core);
+      const cm = core.material as THREE.MeshBasicMaterial;
+      this.anims.push({
+        t: 0, dur: 0.32,
+        fn(k) { const g = easeOut(Math.min(1, k * 5)), w = 1 - k * 0.7; m.scale.set(len * g, 0.1 * w, 1); halo.scale.set(len * g, 0.15 * w, 1); core.scale.set(len * g, 0.04 * w, 1); mm.opacity = hm.opacity = cm.opacity = 1 - easeIn(k); },
+        done: () => { this.scene.remove(m, halo, core); mm.dispose(); hm.dispose(); cm.dispose(); },
+      });
+      return;
+    }
     this.anims.push({
       t: 0, dur: 0.32,
       fn(k) { const g = easeOut(Math.min(1, k * 5)); m.scale.set(len * g, 0.024 * (1 - k * 0.7), 1); halo.scale.set(len * g, 0.07 * (1 - k), 1); mm.opacity = 1 - easeIn(k); hm.opacity = 0.9 * (1 - k); },
