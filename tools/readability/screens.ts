@@ -182,7 +182,8 @@ export const SCREENS: Record<string, { opts?: PageOpts; go: (p: Page) => Promise
   lobby: { go: async (p) => { await say(p, { t: 'lobby', code: 'WXWZ', names: LONG, you: 0, host: true, cfg: CFG }); } },
   bracket: { go: async (p) => { await say(p, { t: 'lobby', code: 'WXWZ', names: LONG, you: 0, host: true, cfg: CFG }); await say(p, bracket(LONG)); } },
   search: { go: (p) => click(p, '#bQuick') },
-  fighter: { go: async (p) => { await click(p, '#bFighter'); await tick(p, 3); } },
+  // With the longest name and the longest belt tag over the preview.
+  fighter: { opts: { storage: { 'papercut.name': LONG[0] } }, go: async (p) => { await click(p, '#bFighter'); await say(p, { t: 'rank', you: rank(LONG[0], 'Newsprint') }); await tick(p, 3); } },
   training: { go: (p) => click(p, '#bPractice') },
   defence: { go: (p) => click(p, '#bDefence') },
   leaderboard: { go: async (p) => { await click(p, '#bBoard'); await p.waitForTimeout(150); } },
@@ -270,6 +271,12 @@ export const problems = (page: Page) => page.evaluate(() => {
     const a = blocks[i].getBoundingClientRect(), b = blocks[j].getBoundingClientRect();
     const x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
     if (x > 2 && y > 2) out.push(`${name(blocks[i])} lies over ${name(blocks[j])} (${Math.round(x)}x${Math.round(y)})`);
+  }
+  const tags = [...document.querySelectorAll<HTMLElement>('.fprev .fname')].filter(seen), prev = document.querySelector('.fprev')?.getBoundingClientRect();
+  for (const [i, t] of tags.entries()) {
+    const r = t.getBoundingClientRect();
+    if (r.left < prev!.left || r.right > prev!.right || r.top < prev!.top || r.bottom > prev!.bottom) out.push(`past the preview: ${name(t)}`);
+    for (const u of tags.slice(i + 1)) { const q = u.getBoundingClientRect(); if (Math.min(r.right, q.right) > Math.max(r.left, q.left) && Math.min(r.bottom, q.bottom) > Math.max(r.top, q.top)) out.push(`${name(t)} lies over ${name(u)}`); }
   }
   // 3. Bracket boxes keep clear of each other; at the bigger sizes names stay whole and the tutorial prompt leaves the fighters in view.
   const boxes = [...document.querySelectorAll<HTMLElement>('.bracket .m')].filter(seen).map((el) => ({ el, r: el.getBoundingClientRect() }));

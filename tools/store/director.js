@@ -121,10 +121,10 @@
       m.s = JSON.parse(start);
       pc.view.reset(m.s);
     },
-    /** Dress both fighters by look code (see src/render/looks.ts: encodePick). */
+    /** Dress both fighters by look code (see src/render/looks.ts: encodePick; a rank belt may follow, e.g. ".gold"). */
     async dress(codes) {
-      const L = await import('/src/render/looks.ts');
-      window.__pc.view.setLooks([L.lookOf(L.decodePick(codes[0]), 'Kami'), L.lookOf(L.decodePick(codes[1], L.SUMI_PICK), 'Sumi')]);
+      const L = await import('/src/render/looks.ts'), { beltIn } = await import('/src/net/protocol.ts');
+      window.__pc.view.setLooks([L.lookOf(L.decodePick(codes[0]), 'Kami', beltIn(codes[0])), L.lookOf(L.decodePick(codes[1], L.SUMI_PICK), 'Sumi', beltIn(codes[1]))]);
     },
     /** Key art: both fighters stand still; `press` queues Kami's presses (BTN bits, one per frame). */
     hold() { me.queue.length = 0; me.held = 0; me.hold = true; const m = window.__pc.mode; if (m.dummy) m.dummy.think = () => 0; },

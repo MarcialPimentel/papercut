@@ -1,5 +1,7 @@
 // Shared look values and small helpers for drawing. Nothing here affects the fight.
 
+import type { Belt } from '../net/protocol';
+
 export const C = {
   paper: '#FBFAF6', fold: '#DCD8CF', ink: '#18171C', red: '#D7262E', redDeep: '#8F1219',
   steel: '#E9EEF2', indigo: '#2E3F8F', gold: '#D9A21B', kraft: '#B98B5E', legal: '#F6E27F',
@@ -11,7 +13,7 @@ export const C = {
  *  wide sleeves, or Sumi's long hair worn down and tied-back sleeves; pieces named "kami_..." / "sumi_..." in the Blender
  *  file). Without a variant, the seat decides: player 1 is Kami, player 2 is Sumi. The samurai is painted as Kami
  *  in Blender; a look only lists what it changes. */
-export interface Look { name: string; colors: Record<string, string>; key?: string; outfit?: string; sword?: string; variant?: 'kami' | 'sumi' }
+export interface Look { name: string; colors: Record<string, string>; key?: string; outfit?: string; sword?: string; variant?: 'kami' | 'sumi'; belt?: Belt | null }
 export const KAMI: Look = { name: 'Kami', colors: {}, variant: 'kami' };
 // Sumi wears Kami's robes inverted: a cream robe over an indigo kimono, indigo prints (Marz's pick), and their own
 // long hair worn down and tied-back sleeves (#37, Marz's pick).

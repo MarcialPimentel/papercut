@@ -46,6 +46,8 @@ export class Tourney {
     private rand: () => number,
     private later: (fn: () => void, ms: number) => unknown = setTimeout,
     private record: (r: MatchRecord) => void = () => {},
+    /** A player's look as everyone sees it (the lobby adds the rank belt). */
+    private lookOf: (p: TPeer) => string = (p) => p.look ?? '',
   ) {}
 
   get host() { return this.players.find((p) => !p.gone); }
@@ -212,7 +214,7 @@ export class Tourney {
     const delay = delayFor(fs[0].peer.rtt ?? 80, fs[1].peer.rtt ?? 80);
     const names: [string, string] = [fs[0].name, fs[1].name];
     this.ref?.close();
-    const looks: [string, string] = [fs[0].peer.look ?? '', fs[1].peer.look ?? ''];
+    const looks: [string, string] = [this.lookOf(fs[0].peer), this.lookOf(fs[1].peer)];
     const ref: Referee = new Referee('tourney', this.cfg, delay, [fs[0].peer.guard ?? '', fs[1].peer.guard ?? ''], (rec) => {
       rec.players = [fs[0].peer.pid ?? '', fs[1].peer.pid ?? '']; rec.names = names; rec.looks = looks;
       this.record(rec);

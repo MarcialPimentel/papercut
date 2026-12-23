@@ -8,7 +8,7 @@ Not legal advice: this is what the game does, written so it can go on the store 
 >
 > **Feedback.** If you send a note with the Feedback button, it's saved with the screen you were on, the game version, your device type and browser, so we can follow up on what happened.
 >
-> **Online play.** Online fights keep your chosen name, look, and the inputs of each fight (for replays and checking results; inputs are deleted after 90 days). Ranked keeps a rating linked to a random code your game stores.
+> **Online play.** Online fights keep your chosen name, look, and the inputs of each fight (for replays and checking results; inputs are deleted after 90 days). Ranked keeps a rating linked to a random code your game stores, and people you fight or who watch your fight can see your rank as a belt on your fighter.
 
 ## What's kept, and for how long
 

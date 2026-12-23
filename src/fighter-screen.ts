@@ -8,7 +8,7 @@ import { COLOUR_SETS, DEFAULT_PICK, FIGHTERS, OUTFITS, SWORDS, decodePick, encod
 import type { PaperPhysics } from './render/physics';
 import { newMatch } from './sim/sim';
 import { myName, saveName } from './name';
-import { cleanName } from './net/protocol';
+import { cleanName, type Belt } from './net/protocol';
 import { store } from './store';
 
 const KEY = 'papercut.look';
@@ -18,6 +18,10 @@ function savePick(p: Pick) { store.set(KEY, encodePick(p)); }
 
 /** Pages to check the look against (the CSS draws them behind the preview). */
 const PAPERS = [['graph', 'Graph'], ['ruled', 'Ruled'], ['legal', 'Legal pad'], ['marble', 'Back cover']] as const;
+
+const BELT_NAMES: Record<Belt, string> = {
+  placing: 'Unplaced', tissue: 'Tissue belt', newsprint: 'Newsprint belt', cardstock: 'Cardstock belt', washi: 'Washi belt', gold: 'Gold Leaf belt',
+};
 
 export class FighterScreen {
   private renderer: THREE.WebGLRenderer | null = null;
@@ -30,8 +34,9 @@ export class FighterScreen {
   private last = 0;
   private pick = myPick();
   private paper: string = 'graph';
+  private belt: Belt | null = null;
 
-  constructor(private canvas: HTMLCanvasElement, private picks: HTMLElement, private who: HTMLElement, private nameIn: HTMLInputElement, private nameTag: HTMLElement,
+  constructor(private canvas: HTMLCanvasElement, private picks: HTMLElement, private who: HTMLElement, private nameIn: HTMLInputElement, private nameTag: HTMLElement, private beltTag: HTMLElement,
     physics: PaperPhysics, private onChange: (p: Pick) => void) {
     // The tag under the preview follows your typing; the name is saved when you leave the box (or press Enter).
     nameIn.addEventListener('input', () => { nameTag.textContent = cleanName(nameIn.value, ''); });
@@ -53,7 +58,7 @@ export class FighterScreen {
         if (k === 'light') this.pick = { ...this.pick, light: v === '1' };
         else this.pick = { ...this.pick, [k]: v };
         savePick(this.pick);
-        this.fighter.setLook(lookOf(this.pick, 'You'));
+        this.dress();
         this.onChange(this.pick);
       }
       this.render();
@@ -62,6 +67,10 @@ export class FighterScreen {
     picks.addEventListener('click', onPick);
     who.addEventListener('click', onPick);
   }
+
+  /** The rank belt the server says you've earned: shown here, but never a pick. */
+  setBelt(belt: Belt | null) { this.belt = belt; this.dress(); }
+  private dress() { this.fighter.setLook(lookOf(this.pick, 'You', this.belt)); this.beltTag.textContent = this.belt ? BELT_NAMES[this.belt] : ''; }
 
   open() {
     if (!this.renderer) {
