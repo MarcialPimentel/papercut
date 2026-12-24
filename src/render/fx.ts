@@ -1,20 +1,24 @@
 // Hit feel on screen: razor slash lines, paper flecks, the dummy's glint, and pop-up word stickers.
 
 import * as THREE from 'three';
-import { C, easeIn, easeOut } from './common';
+import { C, easeIn, easeOut, reduceMotion } from './common';
 import { colourHelp } from '../readability';
 
 interface Anim { t: number; dur: number; fn(k: number): void; done(): void }
-interface Fleck { m: THREE.Mesh; v: THREE.Vector3; s: THREE.Vector3; rest: boolean }
+interface Fleck { m: THREE.Mesh; v: THREE.Vector3; s: THREE.Vector3; rest: boolean; g: number }
 
 const lineGeo = new THREE.PlaneGeometry(1, 1);
 const fleckGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.045, -0.03, 0), new THREE.Vector3(0.05, -0.02, 0), new THREE.Vector3(0, 0.05, 0)]);
 const fleckMats = new Map<string, THREE.Material>();
 const fleckMat = (c: string) => { if (!fleckMats.has(c)) fleckMats.set(c, new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); return fleckMats.get(c)!; };
 
+/** The brush slash's outline (length -1 to 1, thickness -1 to 1): a pointed start, a full belly, split bristles at the end. */
+const BRUSH = [[-1, 0.02], [-0.7, 0.45], [-0.25, 0.85], [0.2, 1], [0.55, 0.8], [0.86, 0.62], [0.74, 0.34], [1, 0.16], [0.7, -0.08], [0.92, -0.34], [0.6, -0.5], [0.3, -0.8], [-0.2, -0.75], [-0.65, -0.4]];
+
 export class Fx {
   private anims: Anim[] = [];
   private flecks: Fleck[] = [];
+  private mark: THREE.Group | null = null;
   readonly glint = new THREE.Group();
   private _p = new THREE.Vector3();
 
@@ -53,14 +57,44 @@ export class Fx {
     });
   }
 
-  burst(x: number, y: number, colors: string[], count: number, dir: number) {
+  /**
+   * The K.O.'s mark: a long red brush slash with an ink edge, left hanging behind the fighters along the line of the
+   * cut until the page turns. `big`: the cut that won the match.
+   */
+  slash(x: number, y: number, ang: number, big: boolean) {
+    this.clearSlash();
+    const g = new THREE.Group(), len = big ? 6.4 : 4.6, h = big ? 0.17 : 0.11;
+    const shape = (grow: number) => new THREE.ShapeGeometry(new THREE.Shape(BRUSH.map(([u, v]) => new THREE.Vector2(u * (len / 2 + grow), v * h + Math.sign(v) * grow))));
+    const ink = new THREE.Mesh(shape(0.035), new THREE.MeshBasicMaterial({ color: C.ink })), red = new THREE.Mesh(shape(0), new THREE.MeshBasicMaterial({ color: C.red }));
+    red.position.z = 0.02; g.add(ink, red); g.position.set(x, y, -0.55); g.rotation.z = ang; this.scene.add(g); this.mark = g;
+    if (reduceMotion) return;
+    g.scale.x = 0.001;
+    this.anims.push({ t: 0, dur: 0.16, fn: (k) => { g.scale.x = Math.max(0.001, easeOut(k)); }, done: () => {} });
+  }
+  private clearSlash() {
+    if (!this.mark) return;
+    this.scene.remove(this.mark);
+    for (const m of this.mark.children as THREE.Mesh[]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
+    this.mark = null;
+  }
+
+  /** One scrap of paper let go high over `x`, drifting down. */
+  drift(x: number, colors: string[]) {
+    const m = new THREE.Mesh(fleckGeo, fleckMat(colors[Math.floor(Math.random() * colors.length)]));
+    m.position.set(x + (Math.random() - 0.5) * 5, 3.4 + Math.random() * 0.6, (Math.random() - 0.5) * 2.4); m.castShadow = true; m.scale.setScalar(1.2 + Math.random() * 1.4); this.scene.add(m);
+    this.flecks.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * 1.2, -1.2, 0), s: new THREE.Vector3(Math.random() * 5, Math.random() * 5, Math.random() * 5), rest: false, g: 2.4 });
+    this.trim();
+  }
+
+  burst(x: number, y: number, colors: string[], count: number, dir: number, size = 1) {
     for (let i = 0; i < count; i++) {
       const m = new THREE.Mesh(fleckGeo, fleckMat(colors[i % colors.length]));
-      m.position.set(x, y, (Math.random() - 0.5) * 0.5); m.castShadow = true; m.scale.setScalar(0.7 + Math.random()); this.scene.add(m);
-      this.flecks.push({ m, v: new THREE.Vector3(dir * (0.6 + Math.random() * 2.2), 0.6 + Math.random() * 2.6, (Math.random() - 0.5) * 2.6), s: new THREE.Vector3(Math.random() * 12, Math.random() * 12, Math.random() * 12), rest: false });
+      m.position.set(x, y, (Math.random() - 0.5) * 0.5); m.castShadow = true; m.scale.setScalar((0.7 + Math.random()) * size); this.scene.add(m);
+      this.flecks.push({ m, v: new THREE.Vector3(dir * (0.6 + Math.random() * 2.2), 0.6 + Math.random() * 2.6, (Math.random() - 0.5) * 2.6), s: new THREE.Vector3(Math.random() * 12, Math.random() * 12, Math.random() * 12), rest: false, g: 7.5 });
     }
-    while (this.flecks.length > 260) this.scene.remove(this.flecks.shift()!.m);
+    this.trim();
   }
+  private trim() { while (this.flecks.length > 260) this.scene.remove(this.flecks.shift()!.m); }
 
   /** A word sticker that pops up over a point in the world ("Parry", "Cut"...). */
   label(text: string, x: number, y: number, cls = '') {
@@ -71,14 +105,15 @@ export class Fx {
     this.labels.appendChild(el); setTimeout(() => el.remove(), 1100);
   }
 
-  clearFlecks() { for (const f of this.flecks) this.scene.remove(f.m); this.flecks = []; }
+  clearFlecks() { this.clearSlash(); for (const f of this.flecks) this.scene.remove(f.m); this.flecks = []; }
 
   update(real: number, scaled: number, fold: number) {
+    if (this.mark) this.mark.visible = fold > 0.5;
     for (const f of this.flecks) {
       f.m.visible = fold > 0.5;
       if (f.rest) continue;
       const dt = scaled;
-      f.v.y -= 7.5 * dt; f.v.multiplyScalar(1 - dt * 1.4); f.m.position.addScaledVector(f.v, dt);
+      f.v.y -= f.g * dt; f.v.multiplyScalar(1 - dt * 1.4); f.m.position.addScaledVector(f.v, dt);
       f.m.rotation.x += f.s.x * dt; f.m.rotation.y += f.s.y * dt; f.m.rotation.z += f.s.z * dt;
       if (f.m.position.y < 0.004) { f.m.position.y = 0.006 + Math.random() * 0.004; f.m.rotation.set(-Math.PI / 2, 0, Math.random() * 6); f.m.castShadow = false; f.rest = true; }
     }

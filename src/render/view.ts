@@ -15,6 +15,11 @@ import { FEEL } from '../feel';
 /** Stereo position of a spot on the lane: left of the page plays left. */
 const pan = (x: number) => clamp(x / RULES.edge, -1, 1) * 0.6;
 
+/** Endings: how high the camera looks, per metre of distance, so the winner's feet stand above the banner. */
+const LOW = 0.08;
+/** Has this seat just won the whole match? */
+const decides = (s: State, seat: number) => s.cfg.wins > 0 && !s.cfg.gauntlet && s.f[seat].wins >= s.cfg.wins;
+
 export class View {
   readonly renderer: THREE.WebGLRenderer;
   // Near plane 0.5 (the camera never comes closer than ~6 units): depth precision for the thin paper layers.
@@ -34,6 +39,7 @@ export class View {
   private slowmo = 0;
   private killCam = 0;
   private koSeat = -1;
+  private snow = 0;
   private turnFrom = 0;
   private turnBack = false;
   private clock = 0;
@@ -121,7 +127,7 @@ export class View {
     if (!quiet && s.phase === 'fight' && sec !== this.lastSec && sec <= 10 && sec > 0) sfx.tick(sec);
     this.lastSec = sec;
     // The round result sounds when its banner appears.
-    if (!quiet && s.phase === 'ko' && s.phaseT === 54 && s.roundWinner >= 0 && !(s.cfg.wins > 0 && s.f.some((f) => f.wins >= s.cfg.wins))) sfx.roundEnd(s.roundWinner === this.you);
+    if (!quiet && s.phase === 'ko' && s.phaseT === 54 && s.roundWinner >= 0) { if (decides(s, s.roundWinner)) sfx.stamp(); else sfx.roundEnd(s.roundWinner === this.you); }
   }
 
   private event(s: State, e: FightEvent) {
@@ -169,7 +175,10 @@ export class View {
         const def = 1 - e.p, dir = s.f[e.p].facing;
         fx.label(e.counter ? 'Counter cut' : 'K.O.', e.x, e.y + 0.9, 'cut');
         fx.razor(e.x, e.y, e.ang, C.red, 4.6); fx.burst(e.x, e.y, [C.red, C.redDeep, C.paper, C.red], 30, dir); sfx.ko(e.counter, pan(e.x));
-        this.shake = 0.2; this.slowmo = FEEL.slowmo; this.killCam = 1.6; this.koSeat = def;
+        // The cut that decides the match: longer in slow motion, a bigger slash and more paper in the air.
+        const last = decides(s, e.p);
+        fx.slash(e.x, e.y, e.ang, last); fx.burst(e.x, e.y, [C.paper, this.fighters[def].look.colors.robe ?? C.paper, C.red], last ? 34 : 14, dir, 2.4);
+        this.shake = 0.2; this.slowmo = FEEL.slowmo * (last ? 1.4 : 1); this.killCam = last ? 2.1 : 1.6; this.koSeat = def;
         this.fighters[def].split([e.x, e.y], e.ang, dir);
         this.onStrip(def, 0, e.dmg);
         break;
@@ -213,6 +222,11 @@ export class View {
     s.f.forEach((f, i) => { this.fighters[i].draw(f, real, f.unfold > 0 ? fold * rise(f.unfold) : fold, this.clock); this.fighters[i].updateHalves(real * scale, fold); });
     this.fx.update(real, real * scale, fold);
     this.hitboxes.update(s);
+    // Match won: scraps of paper drift down over the winner while the drums play.
+    if (s.phase === 'over' && !s.cfg.gauntlet && !reduceMotion && s.phaseT < 260) {
+      const w = s.f.find((f) => f.alive);
+      if (w && (this.snow += real) > 0.05) { this.snow = 0; this.fx.drift(w.x, [C.paper, C.legal, C.red, C.paper]); }
+    }
     const g = this.fx.glint;
     if (glint && glint.k > 0 && s.f[glint.seat].alive) {
       const tip = this.fighters[glint.seat].tip(new THREE.Vector3());
@@ -235,13 +249,25 @@ export class View {
     const half = (Math.max(...xs) - Math.min(...xs)) / 2 + (portrait ? 1.3 : 2.1), vhalf = portrait ? 1.7 : 1.6;
     let dist = Math.max(half / (Math.tan(vf) * aspect), vhalf / Math.tan(vf));
     const halves = this.koSeat >= 0 ? this.fighters[this.koSeat].halves : [];
-    if (this.killCam > 0 && halves.length) {
+    if (this.killCam > 0 && halves.length) { // no winner to show (a draw, or Dojo Defense): the cut alone
       const h = halves[halves.length - 1];
       cx = h.base.x + h.dir * 0.4; cy = 0.95; dist *= 0.82; yaw = 0.72 * h.dir; pitch = 0.18;
     }
     if (s.phase === 'turn') { cx = 0; cy = 0.4; dist = Math.max(dist, portrait ? 26 : 17); pitch = 0.62; yaw = 0.12; }
     // Dojo Defense ends at the cover's far edge: stay on the winner there.
-    if (s.phase === 'over') { cx = s.cfg.defence ? cx : 0; cy = 1.2; yaw = 0.5; pitch = 0.25; dist = Math.max(dist * 0.8, 8); }
+    // An ending: the winner large, in the top two thirds of the picture, with the banner below their feet.
+    const near = (d: number, wide: number) => Math.max(d, wide / (Math.tan(vf) * aspect));
+    const w = s.phase === 'over' ? s.f.findIndex((f) => f.alive) : s.phase === 'ko' ? s.roundWinner : -1;
+    if (s.phase === 'ko') cy = LOW * dist;
+    if (w >= 0 && s.f[w].alive) {
+      const to = s.f[w].facing;
+      if (s.phase === 'over') { cx = s.f[w].x; yaw = 0.42; pitch = 0.14; dist = near(reduceMotion ? 7.8 : 8.5 - 0.7 * Math.min(1, s.phaseT / 200), 1.75); }
+      // The cut first (the winner and the halves together), then the winner alone.
+      else if (this.killCam > 0 && halves.length) { cx = (s.f[w].x + halves[halves.length - 1].base.x + to * 0.4) / 2; yaw = (reduceMotion ? 0.16 : 0.5) * to; pitch = 0.14; dist = near(7.6, 1.9); }
+      else { cx = s.f[w].x + to * 0.4; yaw = (reduceMotion ? 0.16 : 0.32) * to; pitch = 0.14; dist = near(7.4, 1.6); }
+      // At the bigger text sizes the banner is taller, so the winner stands a little higher.
+      cy = LOW * dist * (s.phase === 'over' && document.documentElement.classList.contains('big-text') ? 0.78 : 1);
+    }
     const k = 1 - Math.exp(-real * (this.killCam > 0 || s.phase === 'turn' ? 5 : 4));
     const c = this.cam;
     if (!Number.isFinite(dist)) return;
