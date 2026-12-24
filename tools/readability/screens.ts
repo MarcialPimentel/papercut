@@ -81,10 +81,20 @@ export async function openPage(win: BrowserContext, url: string, o: PageOpts = {
   await page.evaluate(() => document.fonts.ready);
   if (o.flat) await page.evaluate(() => { const s = (window as any).__store; s.drawing(false); s.drawing = () => {}; });
   else await page.waitForFunction(() => (window as any).__pc.view.fighters.every((f: any) => f.rig), null, { timeout: 40000, polling: 50 });
+  if (o.flat && !o.pad) await holdMouse(page, false);
   if (o.pad) await page.evaluate(() => { const c = (window as any).__pc.controls; c.device = 'pad'; c.onDevice('pad'); });
   await tick(page, 2);
   return page;
 }
+
+/**
+ * Say whether the fight holds the mouse, instead of leaving it to the browser. The browser grants it some 20 to 250 ms after
+ * the click, while `tick` runs a hundred frames at once, so a check would see "Click the fight to hold the mouse" on some runs
+ * and not on others. Fit checks use `false`: the status line at its longest, as players see it until the mouse is held.
+ */
+export const holdMouse = (page: Page, held: boolean) => page.evaluate((held) => {
+  Object.defineProperty((window as any).__pc.controls, 'locked', { get: () => held, configurable: true });
+}, held);
 
 const sockets = new WeakMap<Page, (m: unknown) => void>();
 async function say(page: Page, m: unknown) {
@@ -193,8 +203,7 @@ export const SCREENS: Record<string, { opts?: PageOpts; go: (p: Page) => Promise
   howto: { go: (p) => click(p, '#bHowTo') },
   tutdone: { go: async (p) => { await click(p, '#bTutorial'); await p.evaluate(() => { const m = (window as any).__pc.mode; for (let i = 0; i < 9; i++) m.tut.skip(); }); await tick(p, 3); } },
   feedback: { go: async (p) => { await click(p, '#bSettings'); await click(p, '.fbk [data-feedback]'); await text(p, '#noteMsg', 'No connection. Check your internet and try again.'); } },
-  // The mouse not held yet: the status line at its longest (whether a headless browser grants the lock varies from run to run).
-  tutorial: { go: async (p) => { await click(p, '#bTutorial'); await p.evaluate(() => Object.defineProperty((window as any).__pc.controls, 'locked', { get: () => false, set: () => {}, configurable: true })); await tick(p, 130); } },
+  tutorial: { go: async (p) => { await click(p, '#bTutorial'); await tick(p, 130); } },
   // The longest prompt in the tutorial, with its hint showing.
   tutorialHint: { go: async (p) => { await click(p, '#bTutorial'); await p.evaluate(() => { const m = (window as any).__pc.mode; for (let i = 0; i < 7; i++) m.tut.skip(); m.tut.fails = 3; }); await tick(p, 130); } },
   dummy: { go: async (p) => { await click(p, '#bPractice'); await click(p, '[data-opponent=dummy]'); await tick(p, 110); } },
