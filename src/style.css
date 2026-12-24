@@ -142,6 +142,7 @@ html, body { margin: 0; height: 100%; background: #E9E4DA; color: var(--ink); fo
 .board .tabs .on, .side .tabs .on { background: var(--ink); color: #FFF; }
 .board ol, .side ol { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow-y: auto; border: 2px solid var(--ink); background: #FFF; }
 .board li, .side li { display: grid; grid-template-columns: 3ch 1fr auto 5ch; gap: 10px; padding: 6px 10px; border-top: 1px solid #E4E0D6; font-variant-numeric: tabular-nums; }
+.board li.muted, .side li.muted { display: block; }   /* "No runs yet" is a line of text, not a row of columns */
 .board li:first-child, .side li:first-child { border-top: 0; }
 .board li.you, .side li.you { background: var(--legal); }
 .board li b, .side li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -183,6 +184,29 @@ html, body { margin: 0; height: 100%; background: #E9E4DA; color: var(--ink); fo
   .menu:has(#sideBoard:not([hidden])) { grid-template-columns: 1fr; justify-items: center; }
   .menu .side { width: min(520px, 100%); }
 }
+/* The big logo belongs to the title screen (and the first-launch welcome); on the others the paper goes to what's on them. */
+.menu .card:not(:has(> :is([data-screen="main"], [data-screen="welcome"]):not([hidden]))) > :is(.logo, .tag) { display: none; }
+/* The way out of a long screen stays in view at the bottom while the rest scrolls under it. */
+.menu { scroll-padding: 16px 0 84px; }
+:is([data-screen="settings"], [data-screen="controls"], [data-screen="howto"], [data-screen="fighter"], [data-screen="replays"], [data-screen="board"]) > .mbtn:last-child { position: sticky; bottom: -6px; z-index: 2; box-shadow: 4px 4px 0 var(--ink), 0 0 0 11px var(--paper); }
+/* Wide windows: the menu on the left and the leaderboard on the right, with the fighters between them
+   (view.ts moves the camera to the free strip). Feedback goes to the right corner, clear of the menu. */
+@media (min-width: 1100px) {
+  .menu { justify-items: start; padding-inline: clamp(24px, 5vw, 110px) 24px; background: linear-gradient(90deg, rgba(233,228,218,.5), rgba(233,228,218,0) 60%); }
+  .stage .fbk { left: auto; right: 104px; }
+  html:not(.big-text) .menu:has(#sideBoard:not([hidden])) { grid-template-columns: auto auto; justify-content: space-between; justify-items: stretch; padding-inline: clamp(24px, 4vw, 90px) clamp(24px, 3vw, 70px); }
+  html:not(.big-text) .menu:has(#sideBoard:not([hidden])) > .card:first-child { grid-column: 1; width: clamp(440px, 27vw, 540px); }
+  html:not(.big-text) .menu .side { grid-column: 2; justify-self: end; width: clamp(316px, 22vw, 400px); padding: 16px; gap: 12px; }
+  html:not(.big-text) .menu .side .big { font-size: calc(26px * var(--text-scale)); }
+  html:not(.big-text) .side li { padding: 6px 8px; font-size: calc(14px * var(--text-scale)); gap: 6px; }
+  html:not(.big-text) .side li .muted { font-size: calc(13px * var(--text-scale)); }
+}
+@media (min-width: 1100px) and (max-height: 760px) { html:not(.big-text) .menu .logo img { width: min(360px, 100%); } }
+/* The small buttons sit in even rows of three. */
+html:not(.big-text) [data-screen="main"] .row2 { display: grid; grid-template-columns: repeat(3, 1fr); }
+/* Phones and narrow windows: the menu ends above the Feedback button instead of sliding under it. */
+@media (max-width: 1099px) { .menu { bottom: calc(24px + 34px * var(--text-scale) + env(safe-area-inset-bottom)); } }
+@media (max-width: 620px) and (max-height: 760px) { [data-screen="main"] .mbtn small { display: none; } }
 .tname { display: flex; align-items: center; gap: 10px; font-weight: 700; }
 .tname input { flex: 1; min-width: 0; font: 700 calc(15px * var(--text-scale)) var(--body); padding: 6px 8px; border: 2px solid var(--ink); background: #FFF; color: var(--ink); }
 .tplayers { margin: 0; padding-left: 22px; display: grid; gap: 4px; font-weight: 700; }
@@ -343,12 +367,17 @@ kbd { font: 700 calc(12px * var(--text-scale)) var(--body); border: 1.5px solid 
   .big-text .side li { padding: 5px 10px; font-size: calc(15px * var(--text-scale)); gap: 8px; }
   .big-text .side li .muted { font-size: calc(13px * var(--text-scale)); }
 }
-@media (min-width: 1780px) { .big-text .menu .side { width: min(calc(420px * var(--text-scale)), calc(100% - 32px)); } }
+@media (min-width: 1780px) {   /* room for all three: menu, fighters, leaderboard */
+  .big-text .menu:has(#sideBoard:not([hidden])) { grid-template-columns: auto auto; justify-content: space-between; padding-inline: 60px; }
+  .big-text .menu:has(#sideBoard:not([hidden])) > .card:first-child { grid-column: 1; width: 600px; }
+  .big-text .menu .side { grid-column: 2; justify-self: end; width: min(calc(360px * var(--text-scale)), calc(100% - 32px)); padding: 18px; }
+  .big-text .side li { padding: 7px 8px; font-size: calc(15px * var(--text-scale)); gap: 8px; }
+  .big-text .side li .muted { font-size: calc(13px * var(--text-scale)); }
+}
 @media (max-width: 1263px) {   /* no room beside the menu: the leaderboard goes under it */
   .big-text .menu:has(#sideBoard:not([hidden])) { grid-template-columns: 1fr; justify-items: center; }
   .big-text .menu .side { width: min(520px, 100%); }
 }
-.big-text .board li.muted, .big-text .side li.muted { display: block; }   /* "No runs yet" is one line of text, not a row */
 .big-text .link { flex-wrap: wrap; }
 .big-text .link input { flex-basis: 100%; }
 .big-text .soundbox label { grid-template-columns: calc(66px * var(--text-scale)) min(150px, 50vw); }

@@ -288,6 +288,51 @@ export const problems = (page: Page) => page.evaluate(() => {
   return [...new Set(out)];
 });
 
+/** The title screen as it can come up: the leaderboard full, on its Endless tab with the desktop app's Quit, or not reachable. */
+export const TITLES: Record<string, (p: Page) => Promise<void>> = {
+  ranked: async () => {},
+  endless: async (p) => { await p.evaluate(() => { document.getElementById('bQuit')!.hidden = false; }); await click(p, '[data-side=endless]'); await p.waitForTimeout(150); },
+  offline: async (p) => { await p.unroute('**/api/**'); await p.route('**/api/**', (r) => r.abort()); await click(p, '[data-side=ranked]'); await p.waitForTimeout(150); },
+};
+
+/** Let the menu's camera finish moving to the free strip beside the cards. */
+export const settle = (page: Page) => page.evaluate(() => { const pc = (window as any).__pc; pc.view.updateCamera(pc.mode.s, 1000); pc.view.updateCamera(pc.mode.s, 1000); });
+
+/** Which fighters (0 left, 1 right) are whole, on screen and clear of every menu card, blades included. */
+export const clearFighters = async (page: Page) => { await settle(page); return page.evaluate(() => {
+  const pc = (window as any).__pc, v = pc.view, cards = [...document.querySelectorAll('.menu .card')].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0);
+  const W = innerWidth, H = innerHeight, cam = v.camera;
+  cam.updateMatrixWorld(true); v.book.scene.updateMatrixWorld(true);
+  return [0, 1].filter((i) => {
+    let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
+    v.fighters[i].rig.root.traverseVisible((o: any) => {
+      const n = o.isMesh ? o.geometry.attributes.position.count : 0;
+      for (let k = 0; k < n; k++) {
+        const p = o.getVertexPosition(k, cam.position.clone()).applyMatrix4(o.matrixWorld).project(cam);
+        const x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H;
+        l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
+      }
+    });
+    return r > l && l >= 0 && t >= 0 && r <= W && b <= H && cards.every((c) => r <= c.left || l >= c.right || b <= c.top || t >= c.bottom);
+  });
+}); };
+
+/** Title screen: every menu button on screen as it opens, nothing scrolled, and no message broken into a word a line. */
+export const titleProblems = (page: Page) => page.evaluate(() => {
+  const out: string[] = [], menu = document.getElementById('menu')!;
+  menu.scrollTop = 0;
+  for (const b of document.querySelectorAll<HTMLElement>('[data-screen="main"] button')) {
+    const r = b.getBoundingClientRect();
+    if (r.height && (r.top < 0 || r.left < 0 || r.bottom > menu.getBoundingClientRect().bottom || r.right > innerWidth)) out.push(`off screen: "${b.textContent!.trim().slice(0, 24)}"`);
+  }
+  for (const el of document.querySelectorAll<HTMLElement>('.menu .muted')) {
+    const range = document.createRange(); range.selectNodeContents(el);
+    const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, words = el.textContent!.trim().split(/\s+/).length;
+    if (words > 2 && lines > 1 && words / lines < 2) out.push(`one word a line: "${el.textContent!.trim().slice(0, 40)}"`);
+  }
+  return out;
+});
+
 /** On a controller: step down through the whole menu; every button the stick lands on must be on screen and uncovered,
  *  and the way out (Back, Done, Cancel...) must be among them. */
 export const padProblems = (page: Page, name: string) => page.evaluate((name) => {
