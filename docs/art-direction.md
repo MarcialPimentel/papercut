@@ -77,6 +77,12 @@ Cranes, Checker and Sheet music (2026-12-23) are drawn in code (`MOTIFS` in `loo
 
 Pictures of any look or belt from the real game: `node tools/looks/shots.mjs`. A real online fight in two hidden browsers, to check both show the same fighters: `npx tsx tools/looks/online.ts`. How to use each is at the top of its file.
 
+**Every page (2026-12-24):** `tests/pages.test.ts` works out how every colour set, print and belt really looks in the light of each page (Graph, Ruled, Legal pad, Back cover) and checks three things: one coat is clearly the lighter one (every print but Stripes), a cut's red stands out from everything it can cross, and each belt's print shows. Page lights are in `src/render/pages.ts`. Pictures of any page: `node tools/looks/pages.mjs`. The back cover's moonlight was raised by half and made a little less blue because Graph blue and Wisteria coats came too close to pale ones there; keep it at least this bright.
+
+![Looks on all four pages](art/looks/four-pages.jpg)
+
+![Belts on all four pages](art/belts/four-pages.jpg)
+
 Rules: no bright red, pink, orange or yellow in any look (red is for cuts, yellow for tells). The one exception is Oxblood (`#5C2328`), a dark brown-red about half as bright as a cut (`#D7262E`) and duller than the paper's red inside, so a fresh slash still pops on it; any other red must stay that dark (checked by `tests/looks.test.ts`); blades stay pale so the guard reads from the blade; one fighter always wears a dark robe and the other a light one (on a tie player 2 flips), so who's who reads at a glance. Default player 1 is still Kami (Indigo dark) and player 2 Sumi (Indigo light). New colour sets, prints or swords are a few lines of data in `looks.ts`; new shapes (a hat, armour) need new pieces in the Blender model.
 
 **In the game:** a thick ink line round every paper piece (seen wherever it overlaps paper behind it), a thin cream rim round the whole figure, the sword outlined on its own. Hits cut a red slash through every piece the blade crosses. The K.O. cuts every piece along the blade; each half keeps its outline, shows a thin red edge, and falls as paper physics. A fighter facing left is drawn mirrored. Poses snap like stop-motion (one in-between at most); turning around, the cut-out flips through edge-on.
