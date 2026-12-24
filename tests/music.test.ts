@@ -83,6 +83,7 @@ describe('music tracks', () => {
       expect(s.loopStart).toBeGreaterThan(0);
       expect(s.loopEnd - s.loopStart).toBeGreaterThan(30);
       expect(songPos(s, 0, 10)).toBeCloseTo(10);
+      expect(songPos(s, 0, -0.00133333)).toBe(0); // stopped in the 20 ms before it starts
       expect(songPos(s, 0, s.loopEnd)).toBeCloseTo(s.loopStart);
       expect(songPos(s, s.loopEnd - 1, 3)).toBeCloseTo(s.loopStart + 2);
     }
