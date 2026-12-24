@@ -31,8 +31,8 @@ describe('the title screen', () => {
       if (!seen) out.push(`${name}: its last button is off screen`);
       if (!(await clearFighters(page)).length) out.push(`${name}: no fighter is clear of the menu`);
     }
-    // The biggest text on the biggest window: still a fighter in between.
-    if (w === 1920) {
+    // The bigger text sizes: still a fighter in between.
+    if (desktop) {
       await home(page);
       for (const size of ['large', 'larger']) {
         await setText(page, size); await page.waitForTimeout(100);

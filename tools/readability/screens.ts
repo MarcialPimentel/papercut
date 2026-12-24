@@ -193,7 +193,8 @@ export const SCREENS: Record<string, { opts?: PageOpts; go: (p: Page) => Promise
   howto: { go: (p) => click(p, '#bHowTo') },
   tutdone: { go: async (p) => { await click(p, '#bTutorial'); await p.evaluate(() => { const m = (window as any).__pc.mode; for (let i = 0; i < 9; i++) m.tut.skip(); }); await tick(p, 3); } },
   feedback: { go: async (p) => { await click(p, '#bSettings'); await click(p, '.fbk [data-feedback]'); await text(p, '#noteMsg', 'No connection. Check your internet and try again.'); } },
-  tutorial: { go: async (p) => { await click(p, '#bTutorial'); await tick(p, 130); } },
+  // The mouse not held yet: the status line at its longest (whether a headless browser grants the lock varies from run to run).
+  tutorial: { go: async (p) => { await click(p, '#bTutorial'); await p.evaluate(() => Object.defineProperty((window as any).__pc.controls, 'locked', { get: () => false, set: () => {}, configurable: true })); await tick(p, 130); } },
   // The longest prompt in the tutorial, with its hint showing.
   tutorialHint: { go: async (p) => { await click(p, '#bTutorial'); await p.evaluate(() => { const m = (window as any).__pc.mode; for (let i = 0; i < 7; i++) m.tut.skip(); m.tut.fails = 3; }); await tick(p, 130); } },
   dummy: { go: async (p) => { await click(p, '#bPractice'); await click(p, '[data-opponent=dummy]'); await tick(p, 110); } },
