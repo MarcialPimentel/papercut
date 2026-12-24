@@ -81,10 +81,20 @@ export async function openPage(win: BrowserContext, url: string, o: PageOpts = {
   await page.evaluate(() => document.fonts.ready);
   if (o.flat) await page.evaluate(() => { const s = (window as any).__store; s.drawing(false); s.drawing = () => {}; });
   else await page.waitForFunction(() => (window as any).__pc.view.fighters.every((f: any) => f.rig), null, { timeout: 40000, polling: 50 });
+  if (o.flat && !o.pad) await holdMouse(page, false);
   if (o.pad) await page.evaluate(() => { const c = (window as any).__pc.controls; c.device = 'pad'; c.onDevice('pad'); });
   await tick(page, 2);
   return page;
 }
+
+/**
+ * Say whether the fight holds the mouse, instead of leaving it to the browser. The browser grants it some 20 to 250 ms after
+ * the click, while `tick` runs a hundred frames at once, so a check would see "Click the fight to hold the mouse" on some runs
+ * and not on others. Fit checks use `false`: the status line at its longest, as players see it until the mouse is held.
+ */
+export const holdMouse = (page: Page, held: boolean) => page.evaluate((held) => {
+  Object.defineProperty((window as any).__pc.controls, 'locked', { get: () => held, configurable: true });
+}, held);
 
 const sockets = new WeakMap<Page, (m: unknown) => void>();
 async function say(page: Page, m: unknown) {

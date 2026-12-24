@@ -196,6 +196,7 @@ export function songFor(track: TrackKey, mode: MusicMode): SongKey | null {
 
 /** Where a song that started at `offset` is after `elapsed` seconds, folding into its loop. */
 export function songPos(s: Song, offset: number, elapsed: number): number {
+  elapsed = Math.max(0, elapsed); // songs start 20 ms ahead: one stopped before that hasn't moved (a negative place makes `start` throw)
   const p = offset + elapsed;
   return p < s.loopEnd ? p : s.loopStart + ((p - s.loopStart) % (s.loopEnd - s.loopStart));
 }
