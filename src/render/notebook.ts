@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { PAGES } from '../sim/rules';
 import { C, coarse, mulberry32 } from './common';
+import { PAGE_LIGHT, SUN_AT, SUN_TO } from './pages';
 import { PAGE_SEGS, PD, PW, PZ, pageY } from './page';
 export { PD, PW, PZ };
 
@@ -30,7 +31,7 @@ export class Notebook {
     const { scene, hemi, sun } = this;
     this.tex = this.makeTextures();
     scene.add(hemi);
-    sun.position.set(-5, 10, 8); sun.target.position.set(0, 0, -1);
+    sun.position.set(...SUN_AT); sun.target.position.set(...SUN_TO);
     sun.castShadow = true;
     sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
     Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 10, bottom: -6, near: 1, far: 34 });
@@ -238,12 +239,10 @@ export class Notebook {
     this.popups = this.buildPopups(p); this.scene.add(this.popups);
     this.popups.scale.y = Math.max(0.001, this.fold);
     const P = PAGES[p];
-    const L = 'night' in P ? { hemi: [0x9aa8d0, 0x1a1a24, 0.75], sun: [0xc9d6ff, 1.0], sky: '#0D0C10' }
-      : P.key === 'legal' ? { hemi: [0xffffff, 0xf0e3b0, 1.45], sun: [0xfff6dd, 1.8], sky: '#EFE6CC' }
-      : { hemi: [0xffffff, 0xe6e0d6, 1.5], sun: [0xffffff, 1.8], sky: '#E9E4DA' };
-    this.hemi.color.set(L.hemi[0] as number); this.hemi.groundColor.set(L.hemi[1] as number); this.hemi.intensity = L.hemi[2] as number;
-    this.sun.color.set(L.sun[0] as number); this.sun.intensity = L.sun[1] as number;
-    this.sky = L.sky as string;
+    const L = PAGE_LIGHT[P.key];
+    this.hemi.color.set(L.hemi[0]); this.hemi.groundColor.set(L.hemi[1]); this.hemi.intensity = L.hemi[2];
+    this.sun.color.set(L.sun[0]); this.sun.intensity = L.sun[1];
+    this.sky = L.sky;
     this.scene.background = new THREE.Color(this.sky); (this.scene.fog as THREE.Fog).color.set(this.sky);
   }
 
