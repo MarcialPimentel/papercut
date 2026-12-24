@@ -86,8 +86,19 @@ html, body { margin: 0; height: 100%; background: #E9E4DA; color: var(--ink); fo
 .banner { inset: 0; display: grid; place-items: center; }
 .banner div { font: 800 clamp(40px, 8vw, 86px)/.95 var(--display); text-transform: uppercase; text-align: center; color: #FFF; background: var(--red); border: 3px solid #FFF; outline: 2px solid var(--ink); padding: 10px 26px 14px; transform: rotate(-3deg); max-width: calc(100% - 32px); }
 .banner small { display: block; font: 700 calc(16px * var(--text-scale)) var(--body); letter-spacing: .04em; margin-top: 6px; text-transform: none; }
-.rematch { left: 50%; bottom: 22%; transform: translateX(-50%); }
+.banner.low { place-items: end center; padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px * var(--text-scale)); }   /* above the status line */
+.banner.low.raised { padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 60px + 54px * var(--text-scale)); }
+.big-text .banner.low.lesson { place-items: center; padding: 0; }   /* the tutorial's card is down there at the bigger text sizes */
+.banner.low div { font-size: clamp(28px, min(5vw, 6.6vh), 72px); padding: 6px 22px 9px; transform: rotate(-1.5deg); animation: cut-in .18s ease-out both; }
+.banner.win div { animation-delay: .4s; }   /* on the last hit of the winner's drum roll */
+@keyframes cut-in { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px); } }
+@media (prefers-reduced-motion: reduce) { .banner.low div { animation: none; } }
+.rematch { left: 50%; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 40px * var(--text-scale)); transform: translateX(-50%); }
 .rematch .mbtn { width: auto; text-align: center; }
+@media (max-width: 620px) {   /* the status line takes two lines */
+  .rematch { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px * var(--text-scale)); }
+  .banner.low.raised { padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 60px + 70px * var(--text-scale)); }
+}
 .replaybar { left: 50%; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 40px); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100% - 32px); }
 .replaybar[hidden] { display: none; }
 .replays #replayList { max-height: 46vh; overflow-y: auto; gap: 6px; }

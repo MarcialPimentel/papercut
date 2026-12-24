@@ -154,6 +154,11 @@ export class Hud {
     if (html !== this.lastBanner) {
       this.lastBanner = html;
       this.banner.hidden = !html;
+      // Results go under the fighters, so the winner and the cut stay in view; calls ("Round 2", "Cut!") stay in the middle.
+      this.banner.classList.toggle('low', s.phase !== 'intro');
+      this.banner.classList.toggle('win', s.phase === 'over');
+      this.banner.classList.toggle('raised', s.phase === 'over' || this.replay); // Rematch, or a replay's buttons, go under it
+      this.banner.classList.toggle('lesson', this.tutorial);
       if (html) this.bannerText.innerHTML = html;
     }
     this.rematchBtn.hidden = this.tourney || this.replay || !!this.ranks || s.phase !== 'over' || (mySeat !== null && s.rematch[mySeat]);

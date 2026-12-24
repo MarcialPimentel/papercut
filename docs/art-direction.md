@@ -37,6 +37,7 @@ References Marz shared (inspiration only, nothing copied): Samurai Shodown (heav
 - **Stickers:** "Block", "Clash", "Parry", "Feint", "Riposte", "Cut", "Counter cut".
 - **Touch buttons** appear only on screens without a mouse. The cursor is a crosshair over the stage; during a fight the mouse is locked to the game and the game draws its own ink-and-red crosshair.
 - Menus and HUD stay flat paper; only the world is 3D.
+- **Endings:** nothing covers the winner. Result banners sit under the fighters' feet (calls like "Round 2" stay in the middle), and a K.O. leaves a red, ink-edged brush slash behind the fighters, like the cut through the logo. `tests/endings-fit.test.ts` checks it.
 
 ## Fighters: papercraft samurai
 _Since 2026-11-02, from Marz's art-direction brief ("Stylized 2D Papercraft"), his character sheet and his "Japanese Swordfighter – Blender Model Guide". Earlier previews on the way there: animation styles https://claude.ai/artifact/XhTD4K59tCYokVW3139tst (he picked pose snaps), outline swatches https://claude.ai/artifact/JPJvyT9A9TX2djjnJQJoHc (bold ink), the mock-up tests https://claude.ai/artifact/1yDXZixrykY63xYeAsQuBd._

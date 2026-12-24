@@ -46,7 +46,7 @@ describe('text size', () => {
   });
 
   it('every font size in the stylesheet follows the setting (only the big banner and the logo have their own)', () => {
-    const own = ['font: 800 clamp(40px, 8vw, 86px)/.95 var(--display)', 'font-size: clamp(52px, 9vw, 76px)'];
+    const own = ['font: 800 clamp(40px, 8vw, 86px)/.95 var(--display)', 'font-size: clamp(28px, min(5vw, 6.6vh), 72px)' /* the same banner, for results */, 'font-size: clamp(52px, 9vw, 76px)'];
     const fixed = [...css.matchAll(/font(?:-size)?:[^;}]*/g)].map((m) => m[0].trim())
       .filter((f) => /\dpx/.test(f.replace(/calc\([\d.]+px \* var\(--text-scale\)\)/g, '')) && !own.includes(f));
     // The title logo is a picture, so its two leftover font sizes don't show.

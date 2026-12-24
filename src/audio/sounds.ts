@@ -162,6 +162,8 @@ export const sfx = {
     if (won) arpeggio([0, 2, 3, 5], 0.11, 0.5);
     else arpeggio([4, 3, 1, 0], 0.16, 0.42, 146.83);
   },
+  /** The banner lands after the cut that won the match: one drum hit (the drum roll waits for the back cover). */
+  stamp() { taiko(undefined, 0.9); },
   /** The match is decided: a drum roll and a climbing run for the winner, a slow fall for the loser. */
   matchEnd(won: boolean) {
     const t = later(0);
