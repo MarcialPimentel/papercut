@@ -378,13 +378,18 @@ kbd { font: 700 calc(12px * var(--text-scale)) var(--body); border: 1.5px solid 
 /* The title screen always shows whole: a smaller logo, and a wider leaderboard with one line per player. */
 .big-text .menu .card:has(> [data-screen="main"]:not([hidden])) h1 img { width: min(300px, 100%); }
 @media (max-height: 790px) { .big-text .menu .card:has(> [data-screen="main"]:not([hidden])) h1 img { width: min(230px, 100%); } }
+@media (min-width: 1264px) and (max-height: 760px) { .big-text .menu .card:has(> [data-screen="main"]:not([hidden])) > .tag { display: none; } }
 .big-text .menu .side { width: calc(340px * var(--text-scale)); }
 @media (min-width: 1264px) and (max-width: 1779px) {   /* side by side, sized as in a 1280 window: a third column would be too narrow */
-  .big-text .menu:has(#sideBoard:not([hidden])) { grid-template-columns: auto auto; justify-content: safe center; padding-left: 132px; }   /* clear of the Feedback button */
+  .big-text .menu:has(#sideBoard:not([hidden])) { grid-template-columns: auto auto; justify-content: space-between; padding-inline: 24px; }
   .big-text .menu:has(#sideBoard:not([hidden])) > .card:first-child { grid-column: 1; width: 560px; }
-  .big-text .menu .side { grid-column: 2; padding: 18px; gap: 12px; }
+  /* A narrow leaderboard, so a fighter fits between: two lines a player, and only the top six (and you). */
+  .big-text .menu .side { grid-column: 2; justify-self: end; width: 326px; padding: 14px; gap: 10px; }
+  .big-text .side li:not(.muted) { grid-template-columns: 2ch 1fr; row-gap: 0; }
+  .big-text .side li > span:last-child:not(:first-child) { grid-column: 2; }
+  .big-text .side li:nth-child(n+7):not(.you) { display: none; }
   .big-text .menu .side .big { font-size: calc(26px * var(--text-scale)); }
-  .big-text .side li { padding: 5px 10px; font-size: calc(15px * var(--text-scale)); gap: 8px; }
+  .big-text .side li { padding: 5px 8px; line-height: 1.2; font-size: calc(15px * var(--text-scale)); gap: 8px; }
   .big-text .side li .muted { font-size: calc(13px * var(--text-scale)); }
 }
 @media (min-width: 1780px) {   /* room for all three: menu, fighters, leaderboard */
