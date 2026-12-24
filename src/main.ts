@@ -81,7 +81,10 @@ type Mode =
   | { kind: 'online'; lock: Rollback; code: string; sink: RollbackSink }
   | { kind: 'watch'; spec: Spectator; code: string; names: [string, string] } // watching a tournament fight
   | { kind: 'replay'; rp: ReplayPlayer; names: [string, string]; paused: boolean; speed: number }; // a saved online fight
-let mode: Mode = { kind: 'menu', s: newMatch() };
+/** The two fighters behind the menus: closer than a round starts, so both fit beside the menu with blades nearly touching. */
+const menuState = () => { const s = newMatch(); s.f[0].x = -MENU_STANCE; s.f[1].x = MENU_STANCE; return s; };
+const MENU_STANCE = 1.1;
+let mode: Mode = { kind: 'menu', s: menuState() };
 const stateOf = (m: Mode) => (m.kind === 'online' ? m.lock.state : m.kind === 'watch' ? m.spec.state : m.kind === 'replay' ? m.rp.state : m.s);
 const seatOf = (m: Mode) => (m.kind === 'online' ? m.lock.seat : 0);
 
@@ -145,8 +148,20 @@ function showMenu(to: Screen, opts: { code?: string; msg?: string } = {}) {
   }
   if (to === 'board') showBoard('all');
   if (to === 'replays') showReplays();
+  freeStrip();
 }
-function hideMenu() { showSound(false); if (screen === 'fighter') fighterScreen.close(); screen = null; stage.classList.remove('in-menu'); $('#menu').hidden = true; }
+function hideMenu() { showSound(false); if (screen === 'fighter') fighterScreen.close(); screen = null; stage.classList.remove('in-menu'); $('#menu').hidden = true; view.strip = null; }
+/** Tell the camera which part of the window the menu's cards leave free (under 300 px isn't worth moving for). */
+function freeStrip() {
+  const W = stage.clientWidth;
+  if (!screen || mode.kind !== 'menu' || !W) { view.strip = null; return; }
+  const card = $('#menu .card').getBoundingClientRect(), side = $('#sideBoard').getBoundingClientRect();
+  const beside = side.width > 0 && side.left >= card.right; // under the menu on narrow windows
+  const right: [number, number] = [card.right + 8, beside ? side.left : W], left: [number, number] = [0, card.left];
+  const [l, r] = right[1] - right[0] >= left[1] - left[0] ? right : left;
+  view.strip = r - l >= 300 ? [l / W, r / W] : null;
+}
+{ const ro = new ResizeObserver(freeStrip); for (const el of [stage, $('#menu .card'), $('#sideBoard')]) ro.observe(el); }
 
 /** Which way of playing is on screen, for the play stats (null: the menus). */
 function activityOf(m: Mode): PlayMode | null {
@@ -182,7 +197,7 @@ function toMenu(to: Screen = 'main', opts: { msg?: string } = {}) {
   tourney = null; hud.tourney = false; hud.replay = false; $('#replayBar').hidden = true; hud.names = null; hud.ranks = null; hud.rankNote = ''; hud.tutorial = false; showTut(null);
   controls.active = false; controls.clear();
   controls.lockWanted = false; controls.unlock();
-  mode = { kind: 'menu', s: newMatch() };
+  mode = { kind: 'menu', s: menuState() };
   view.spawnLook = null; dress(myPick(), SUMI_PICK);
   view.reset(mode.s);
   hud.you = null; hud.online = false; hud.setNames();
@@ -528,7 +543,7 @@ function toBracket() {
   if (!tourney) return;
   modeLog.end('done', who());
   controls.active = false; controls.clear(); controls.lockWanted = false; controls.unlock();
-  if (mode.kind !== 'menu') { mode = { kind: 'menu', s: newMatch() }; view.reset(mode.s); }
+  if (mode.kind !== 'menu') { mode = { kind: 'menu', s: menuState() }; view.reset(mode.s); }
   tourney.fight = null; tourney.backAt = 0;
   hud.you = null; hud.names = null; hud.setNames();
   showMenu('bracket');

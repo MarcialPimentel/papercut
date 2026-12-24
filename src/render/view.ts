@@ -15,6 +15,8 @@ import { FEEL } from '../feel';
 /** Stereo position of a spot on the lane: left of the page plays left. */
 const pan = (x: number) => clamp(x / RULES.edge, -1, 1) * 0.6;
 
+/** Menu framing: room kept beyond each fighter's middle (metres), and the farthest the camera backs off to show both. */
+const MENU_SIDE = 0.8, MENU_FAR = 16;
 /** Endings: how high the camera looks, per metre of distance, so the winner's feet stand above the banner. */
 const LOW = 0.08;
 /** Has this seat just won the whole match? */
@@ -43,7 +45,10 @@ export class View {
   private turnFrom = 0;
   private turnBack = false;
   private clock = 0;
-  private cam = { x: 0, y: 1.1, dist: 11, yaw: 0.16, pitch: 0.2 };
+  private cam = { x: 0, y: 1.1, dist: 11, yaw: 0.16, pitch: 0.2, shift: 0 };
+  /** In the menus: the free strip beside the paper cards (left and right edge, 0-1 of the window's width), so the
+   *  camera can put the fighters there instead of behind the menu. null = the whole window (fights, narrow windows). */
+  strip: [number, number] | null = null;
   private _w = new THREE.Vector3();
   /** Your seat (for win/lose sounds); seat 0 offline. */
   you = 0;
@@ -268,10 +273,20 @@ export class View {
       // At the bigger text sizes the banner is taller, so the winner stands a little higher.
       cy = LOW * dist * (s.phase === 'over' && document.documentElement.classList.contains('big-text') ? 0.78 : 1);
     }
+    let shift = 0;
+    if (this.strip && s.phase !== 'turn' && s.phase !== 'over' && !(this.killCam > 0)) {
+      const [l, r] = this.strip, fit = (halfWidth: number) => halfWidth / (Math.tan(vf) * aspect * (r - l));
+      shift = (l + r) / 2 - 0.5;
+      // Both fighters, swords and all; where that would make them tiny, only the one on the left (yours).
+      dist = Math.max(fit((Math.max(...xs) - Math.min(...xs)) / 2 + MENU_SIDE), vhalf / Math.tan(vf));
+      if (dist > MENU_FAR) { cx = Math.min(...xs) + 0.4; dist = clamp(fit(MENU_SIDE + 0.4), vhalf / Math.tan(vf), MENU_FAR); }
+    }
     const k = 1 - Math.exp(-real * (this.killCam > 0 || s.phase === 'turn' ? 5 : 4));
     const c = this.cam;
     if (!Number.isFinite(dist)) return;
-    c.x = lerp(c.x, cx, k); c.y = lerp(c.y, cy, k); c.dist = lerp(c.dist, dist, k); c.yaw = lerp(c.yaw, yaw, k); c.pitch = lerp(c.pitch, pitch, k);
+    c.x = lerp(c.x, cx, k); c.y = lerp(c.y, cy, k); c.dist = lerp(c.dist, dist, k); c.yaw = lerp(c.yaw, yaw, k); c.pitch = lerp(c.pitch, pitch, k); c.shift = lerp(c.shift, shift, k);
+    if (Math.abs(c.shift) > 1e-4) { const w = this.stage.clientWidth, h = this.stage.clientHeight; this.camera.setViewOffset(w, h, -c.shift * w, 0, w, h); }
+    else if (this.camera.view) this.camera.clearViewOffset();
     const P = clamp(c.pitch, -0.05, 1.1);
     const sh = this.shake * FEEL.shake * (reduceMotion ? 0.3 : 1), sx = (Math.random() - 0.5) * sh, sy = (Math.random() - 0.5) * sh;
     this.camera.position.set(c.x + Math.sin(c.yaw) * Math.cos(P) * c.dist + sx, c.y + Math.sin(P) * c.dist + sy, Math.cos(c.yaw) * Math.cos(P) * c.dist);
