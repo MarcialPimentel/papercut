@@ -240,6 +240,8 @@ export class Controls {
 
   /** Capture the mouse. Browsers only allow this right after a click or key press. Not while playing on a controller. */
   lock() {
+    // Never for a script: on Windows even a hidden browser takes the PC's real mouse. Unlocked, the guard still follows the pointer.
+    if (navigator.webdriver) return;
     if (this.locked || !this.lockWanted || this.device === 'pad' || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     try { const p = this.canvas.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(() => {}); } catch { /* not allowed now: the next click tries again */ }
   }

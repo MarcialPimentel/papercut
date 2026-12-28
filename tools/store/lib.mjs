@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, loadConfigFromFile } from 'vite';
 import { chromium } from 'playwright-core';
+import { noMouseLock } from '../no-mouse-lock.mjs';
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, '../..');
@@ -27,7 +28,7 @@ export async function launch() {
   const guess = process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'ms-playwright/chromium_headless_shell-1148/chrome-win/headless_shell.exe');
   const executablePath = process.env.CHROME_PATH || (guess && existsSync(guess) ? guess : undefined);
   // Software WebGL, so it runs the same on any PC (slow, but the fake clock makes speed irrelevant).
-  return chromium.launch({ executablePath, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  return noMouseLock(await chromium.launch({ executablePath, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }));
 }
 
 const director = readFileSync(join(HERE, 'director.js'), 'utf8');
