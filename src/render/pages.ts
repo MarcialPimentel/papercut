@@ -12,7 +12,7 @@ export const PAGE_LIGHT: Record<PageKey, PageLight> = {
   lined: DAY,
   legal: { hemi: [0xffffff, 0xf0e3b0, 1.45], sun: [0xfff6dd, 1.8], sky: '#EFE6CC' },
   // Moonlight, but bright enough for faces and pale coats to look like paper, not grey, and to tell a blue coat from a pale one.
-  cover: { hemi: [0xc6cde2, 0x3c3c4a, 1.3], sun: [0xeceffa, 1.75], sky: '#1B2036' },
+  cover: { hemi: [0xc6cde2, 0x3c3c4a, 2.1], sun: [0xeceffa, 2.8], sky: '#1B2036' },
   front: DAY,
 };
 /** Where the sun shines from, and the point it shines at. */
