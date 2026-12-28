@@ -65,6 +65,7 @@ export class View {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.localClippingEnabled = true;
     this.book = new Notebook(this.renderer);
+    setTimeout(() => this.book.prepare(), 300);
     this.fighters = LOOKS.map((look, i) => new FighterView(this.book.scene, look, i, this.physics));
     this.hitboxes = new Hitboxes(this.book.scene);
     this.fx = new Fx(this.book.scene, this.camera, labels, (p, m) => this.book.flatShape(p, m));
@@ -223,6 +224,7 @@ export class View {
     if (s.phase === 'turn') this.book.turn(s.phaseT / 60, this.turnFrom, s.turnTo, this.turnBack);
     else if (this.book.fold !== 1) { this.book.endTurn(); this.book.setFold(1); }
     const fold = this.book.fold;
+    this.book.animate(this.clock);
     this.physics.step(real * scale);
     // Dojo Defense: a fighter coming back after a cut pops up from the page like a pop-up card.
     const rise = (u: number) => { const k = 1 - u / RULES.unfoldFrames; return 1 - (1 - k) * (1 - k); };

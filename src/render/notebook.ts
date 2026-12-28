@@ -3,13 +3,17 @@
 
 import * as THREE from 'three';
 import { PAGES } from '../sim/rules';
-import { C, coarse, mulberry32 } from './common';
+import { C, coarse, mulberry32, reduceMotion } from './common';
 import { PAGE_LIGHT, SUN_AT, SUN_TO } from './pages';
 import { PAGE_SEGS, PD, PW, PZ, pageY } from './page';
+import { offset, type Pt } from './paper2d';
+import { BACK, Cards, STAGES, backdropTexture, type Mover, type Paper } from './stage';
 export { PD, PW, PZ };
 
 /** Dojo Defense's front cover is the same marble board as the back cover, in daylight. */
 const texKey = (key: string) => (key === 'front' ? 'cover' : key);
+
+interface Scenery { g: THREE.Group; movers: Mover[]; hulls: Float32Array[] }
 
 export class Notebook {
   readonly scene = new THREE.Scene();
@@ -17,11 +21,13 @@ export class Notebook {
   private sun = new THREE.DirectionalLight(0xffffff, 1.8);
   private pageL: THREE.Mesh;
   private pageR: THREE.Mesh;
-  private popups: THREE.Group | null = null;
+  private popups: Scenery | null = null;
   private leaf: THREE.Group | null = null;
   private tex: Record<string, THREE.CanvasTexture>;
   private texCache = new Map<string, THREE.Texture>();
   private lambertCache = new Map<string, THREE.MeshLambertMaterial>();
+  /** Every page's scenery, built once and kept: painting a backdrop during a page turn would show as a stutter. */
+  private built = new Map<number, Scenery>();
   page = -1;
   fold = 1;
   /** Sky color for the page behind the canvas. */
@@ -104,6 +110,8 @@ export class Notebook {
           const x = r() * s, y = r() * s, a = r() * Math.PI; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9); g.stroke();
         }
       }),
+      // Card stock: near-white grain, tinted by each card's own colour.
+      plain: this.canvasTex(256, (g, s) => { g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, s, s); grain(g, s, 17, 0.09); }),
       edges: this.canvasTex(256, (g, s) => {
         g.fillStyle = '#F2EEE4'; g.fillRect(0, 0, s, s);
         for (let y = 0; y < s; y += 4) { g.fillStyle = y % 8 ? '#DCD6C8' : '#E8E3D7'; g.fillRect(0, y, s, 1.5); }
@@ -120,7 +128,10 @@ export class Notebook {
     if (!this.lambertCache.has(k)) this.lambertCache.set(k, new THREE.MeshLambertMaterial({ color, map, flatShading: flat }));
     return this.lambertCache.get(k)!;
   }
-  private paperMat(key: string) { return this.lambert('#FFFFFF', this.texRepeat(texKey(key), PW / 2.6, PD / 2.6)); }
+  private paperMat(key: string) {
+    if (key === 'cover') return this.lambert('#8F95AC', this.texRepeat('cover', PW / 2.6, PD / 2.6)); // dimmer specks underfoot
+    return this.lambert('#FFFFFF', this.texRepeat(texKey(key), PW / 2.6, PD / 2.6));
+  }
 
   private pageGeo(side: number) {
     const g = new THREE.PlaneGeometry(PW, PD, PAGE_SEGS, 1); g.rotateX(-Math.PI / 2); g.translate((side * PW) / 2, 0, PZ);
@@ -163,65 +174,51 @@ export class Notebook {
     add(new THREE.CylinderGeometry(0.08, 0.09, 2.1, 6), -0.78, 1.05); add(new THREE.CylinderGeometry(0.08, 0.09, 2.1, 6), 0.78, 1.05);
     add(new THREE.BoxGeometry(2.2, 0.14, 0.16), 0, 1.66); add(new THREE.BoxGeometry(2.9, 0.18, 0.24), 0, 2.08); add(new THREE.BoxGeometry(0.14, 0.4, 0.12), 0, 1.86);
   }
-  private bamboo(par: THREE.Object3D, x: number, z: number, h: number, r: number, rng: () => number) {
-    const g = new THREE.Group(); g.position.set(x, 0, z); par.add(g);
-    const st = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 6), this.lambert('#E8CD5E', null, true)); st.position.y = h / 2; st.castShadow = true; g.add(st);
-    for (let y = 0.7 + rng() * 0.4; y < h; y += 0.8 + rng() * 0.4) { const n = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.12, r * 1.12, 0.04, 6), this.lambert(C.ink)); n.position.y = y; g.add(n); }
-    for (let i = 0; i < 3; i++) {
-      const lf = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.8, 3), this.lambert('#D4B640', null, true));
-      lf.position.set(0, h * (0.5 + rng() * 0.45), 0); lf.rotation.set(rng() * 2, rng() * 6, Math.PI / 2 + (rng() - 0.5)); lf.castShadow = true; g.add(lf);
+  /** A stage from stage.ts: its drawn backdrop, its cards, and the few pieces that move. */
+  private buildStage(key: string): Scenery {
+    const g = new THREE.Group(), st = STAGES[key], pic = backdropTexture(st.paint);
+    for (const s of [-1, 1]) {
+      const w = PW * 0.94, geo = new THREE.PlaneGeometry(w, BACK.h); geo.translate((s * w) / 2, BACK.h / 2, 0);
+      const p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (p.getX(i) + PW) / (2 * PW));
+      // Drawn light is already in the picture, so it is shown as painted; the left wing a touch darker keeps the fold.
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: pic, color: s < 0 ? '#F0EFEC' : '#FFFFFF' })); m.userData.cards = true;
+      const edge = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.06, BACK.h + 0.06), this.lambert(C.ink)); edge.position.set((s * w) / 2, BACK.h / 2, -0.01);
+      const wing = new THREE.Group(); wing.position.z = BACK.z; wing.rotation.y = -s * BACK.turn; wing.add(m, edge); g.add(wing);
     }
+    const cards = new Cards();
+    const movers = st.build(cards, g, (pts, color, line = true) => {
+      const o = new THREE.Group(), cut = (q: Pt[], c: string, z: number) => { const m = this.flatCut(q, this.lambert(c, this.tex.plain)); m.position.z = z; o.add(m); return m; };
+      cut(pts, color, 0.006).userData.face = true;
+      if (line) cut(offset(pts, 0.018), C.ink, 0);
+      return o;
+    });
+    for (const m of movers) m.move(0);
+    cards.build(g, (p: Paper) => this.tex[p]);
+    this.renderer.initTexture(pic);
+    return { g, movers, hulls: cards.hulls };
   }
-  private castle(par: THREE.Object3D, x: number, z: number) {
-    const g = new THREE.Group(); g.position.set(x, 0, z); par.add(g);
-    const add = (geo: THREE.BufferGeometry, mat: THREE.Material, py: number, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.y = py; m.rotation.y = ry; m.castShadow = m.receiveShadow = true; g.add(m); };
-    const wall = this.lambert('#FFFFFF', this.texRepeat('lined', 0.6, 0.6), true);
-    add(new THREE.BoxGeometry(2.4, 1.0, 1.6), this.lambert('#D9D4C8', null, true), 0.5);
-    add(new THREE.BoxGeometry(1.6, 0.8, 1.1), wall, 1.4);
-    add(new THREE.ConeGeometry(1.45, 0.5, 4), this.lambert(C.ink, null, true), 2.05, Math.PI / 4);
-    add(new THREE.BoxGeometry(1.0, 0.6, 0.8), wall, 2.5);
-    add(new THREE.ConeGeometry(0.95, 0.45, 4), this.lambert(C.ink, null, true), 3.0, Math.PI / 4);
+  /** The moving pieces, at `t` seconds. Still when the player asked for less motion. */
+  animate(t: number) { if (!reduceMotion) for (const m of this.popups?.movers ?? []) m.move(t); }
+
+  private scenery(page: number): Scenery {
+    let s = this.built.get(page);
+    if (!s) { const { key } = PAGES[page]; s = STAGES[key] ? this.buildStage(key) : this.buildFront(); this.built.set(page, s); }
+    return s;
   }
-  private lantern(par: THREE.Object3D, x: number, z: number) {
-    const g = new THREE.Group(); g.position.set(x, 0, z); par.add(g);
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.9, 0.06), this.lambert(C.ink)); post.position.y = 0.95; g.add(post);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.46, 6), new THREE.MeshBasicMaterial({ color: '#F9E58E' })); body.position.y = 2.1; g.add(body);
-    for (const yy of [1.85, 2.35]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.05, 6), this.lambert(C.ink)); c.position.y = yy; g.add(c); }
-    const L = new THREE.PointLight(0xffd98a, 9, 7, 1.6); L.position.set(0, 2.1, 0.5); g.add(L);
+  /** Build the pages not shown yet, one at a time, while the title screen is up. */
+  prepare() {
+    const p = PAGES.findIndex((_, i) => !this.built.has(i));
+    if (p >= 0) { this.scenery(p); setTimeout(() => this.prepare(), 100); }
   }
-  private buildPopups(page: number) {
-    const P = PAGES[page], g = new THREE.Group();
-    const [bl, br] = this.backdrop(g, P.key);
-    const mb = (s: number) => (s < 0 ? bl : br);
-    if (P.key === 'graph') {
-      this.addFlat(mb(1), this.ngon(0.85), new THREE.MeshBasicMaterial({ color: C.legal }), 4.3, 3.4, 0.05);
-      this.addFlat(mb(-1), [[0, 0], [2.6, 0], [2.9, 0.24], [0.3, 0.24]], this.lambert('#FFFFFF', this.texRepeat('lined', 1, 0.3)), -6.6, 3.8, 0.05);
-      this.addFlat(mb(1), [[0, 0], [1.8, 0], [2.1, 0.24], [0.3, 0.24]], this.lambert('#FFFFFF', this.texRepeat('lined', 1, 0.3)), 1.2, 3.0, 0.05);
-      this.pyramid(g, 'cover', -4.6, PZ - 1.9, 1.7, 2.8, 0.2); this.pyramid(g, 'cover', 3.4, PZ - 2.1, 2.1, 2.3, 0.5); this.pyramid(g, 'cover', -1.4, PZ - 2.3, 1.3, 1.8, 0.1);
-      this.torii(g, -5.6, PZ - 0.6, 1.15, this.lambert(C.ink, null, true));
-    } else if (P.key === 'lined') {
-      this.addFlat(mb(-1), this.ngon(0.7), new THREE.MeshBasicMaterial({ color: C.ink }), -4.4, 3.4, 0.05, false);
-      this.addFlat(mb(1), [[0, 0], [2.6, 0], [2.9, 0.24], [0.3, 0.24]], this.lambert('#FFFFFF', this.texRepeat('graph', 1, 0.3)), 0.8, 3.9, 0.05);
-      this.castle(g, 4.4, PZ - 1.6);
-      this.pyramid(g, 'graph', -3.6, PZ - 2.0, 1.9, 2.4, 0.4);
-      this.torii(g, -6.1, PZ - 0.5, 1.05, this.lambert('#FFFFFF', this.texRepeat('graph', 0.5, 0.5), true));
-    } else if (P.key === 'legal') {
-      this.addFlat(mb(1), this.ngon(0.7), new THREE.MeshBasicMaterial({ color: C.ink }), 4.6, 3.6, 0.05, false);
-      const r = mulberry32(21);
-      for (let i = 0; i < 24; i++) { let x = -8 + r() * 16; if (Math.abs(x) < 2.2) x += x < 0 ? -2.2 : 2.2; this.bamboo(g, x, PZ - 0.9 - r() * 1.7, 3.6 + r() * 2.4, 0.08 + r() * 0.05, r); }
-    } else if (P.key === 'front') {
-      // Dojo Defense: the front cover by day, the back cover's scenery mirrored, with a paper sun.
-      this.addFlat(mb(1), this.ngon(0.85), new THREE.MeshBasicMaterial({ color: C.legal }), 4.0, 3.5, 0.05);
-      this.pyramid(g, 'graph', 4.4, PZ - 1.9, 1.8, 2.6, 0.3); this.pyramid(g, 'graph', -3.8, PZ - 2.1, 2.0, 2.2, 0.6);
-      this.torii(g, -5.2, PZ - 0.6, 1.1, this.lambert(C.ink, null, true));
-    } else {
-      this.addFlat(mb(-1), this.ngon(0.8), new THREE.MeshBasicMaterial({ color: '#F3F1EA' }), -4.0, 3.5, 0.05);
-      this.pyramid(g, 'lined', -4.4, PZ - 1.9, 1.8, 2.6, 0.3); this.pyramid(g, 'lined', 3.8, PZ - 2.1, 2.0, 2.2, 0.6);
-      this.torii(g, 5.2, PZ - 0.6, 1.1, this.lambert(C.paper, null, true));
-      this.lantern(g, -2.6, PZ - 0.5); this.lantern(g, 2.6, PZ - 0.5);
-    }
+
+  /** Dojo Defense's front cover by day, with a paper sun. */
+  private buildFront(): Scenery {
+    const g = new THREE.Group(), [, right] = this.backdrop(g, 'front');
+    this.addFlat(right, this.ngon(0.85), new THREE.MeshBasicMaterial({ color: C.legal }), 4.0, 3.5, 0.05);
+    this.pyramid(g, 'graph', 4.4, PZ - 1.9, 1.8, 2.6, 0.3); this.pyramid(g, 'graph', -3.8, PZ - 2.1, 2.0, 2.2, 0.6);
+    this.torii(g, -5.2, PZ - 0.6, 1.1, this.lambert(C.ink, null, true));
     g.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
-    return g;
+    return { g, movers: [], hulls: [] };
   }
 
   private setSpread(p: number, which: 'both' | 'left' | 'right' = 'both') {
@@ -235,9 +232,9 @@ export class Notebook {
     if (p === this.page) return;
     this.page = p;
     this.setSpread(p);
-    if (this.popups) this.scene.remove(this.popups);
-    this.popups = this.buildPopups(p); this.scene.add(this.popups);
-    this.popups.scale.y = Math.max(0.001, this.fold);
+    if (this.popups) this.scene.remove(this.popups.g);
+    this.popups = this.scenery(p); this.scene.add(this.popups.g);
+    this.popups.g.scale.y = Math.max(0.001, this.fold);
     const P = PAGES[p];
     const L = PAGE_LIGHT[P.key];
     this.hemi.color.set(L.hemi[0]); this.hemi.groundColor.set(L.hemi[1]); this.hemi.intensity = L.hemi[2];
@@ -248,13 +245,13 @@ export class Notebook {
 
   /** The pop-ups as solid shapes for the paper physics: each one's corners in world space, standing up. */
   popupHulls(): Float32Array[] {
-    const g = this.popups;
-    if (!g) return [];
+    if (!this.popups) return [];
+    const { g, hulls } = this.popups;
     const was = g.scale.y; g.scale.y = 1; g.updateMatrixWorld(true);
     const out: Float32Array[] = [], v = new THREE.Vector3(), box = new THREE.Box3();
     g.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
+      if (!m.isMesh || m.userData.cards) return;
       box.setFromObject(m);
       const size = box.getSize(v);
       if (Math.max(size.x, size.y, size.z) < 0.25 || Math.min(size.x, size.y, size.z) < 0.02) return; // tiny bits and flat cut-outs
@@ -263,10 +260,10 @@ export class Notebook {
       out.push(pts);
     });
     g.scale.y = was; g.updateMatrixWorld(true);
-    return out;
+    return out.concat(hulls);
   }
 
-  setFold(v: number) { this.fold = v; if (this.popups) this.popups.scale.y = Math.max(0.001, v); }
+  setFold(v: number) { this.fold = v; if (this.popups) this.popups.g.scale.y = Math.max(0.001, v); }
 
   /**
    * The page turn, driven by seconds since it began: 0-0.35 fold flat, 0.35-1.15 the leaf flips,
