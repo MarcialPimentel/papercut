@@ -1,6 +1,8 @@
 // The highlights trailer: tool-assisted fights (art/store/trailer/highlights.json) replayed in the real game,
 // captured at 1920x1080 and 60 fps, cut to the title-screen music with paper title cards.
 //   npm run store:highlights   -> art/store/trailer/papercut_highlights_1080p60.mp4
+//   VERTICAL=1 npm run store:highlights -> art/store/trailer/papercut_highlights_vertical.mp4 (1080x1920, for phones:
+//   the game frames its camera for a tall screen, so this is a real vertical shoot, not a crop)
 // Each clip is checked in Node first (tools/store/tas.ts); a clip that no longer does what it expects
 // (after tuning changes) stops the render, and its script needs new timings.
 
@@ -11,16 +13,20 @@ import type { Page } from 'playwright-core';
 import { HERE, OUT, caption, launch, openGame, prepare, startServer, state, tick } from './lib.mjs';
 import { SCRIPT, check, loadClips, run, type Clip } from './tas';
 
-const W = 1920, H = 1080, FPS = 60;
+const VERTICAL = !!process.env.VERTICAL;
+const W = VERTICAL ? 1080 : 1920, H = VERTICAL ? 1920 : 1080, FPS = 60;
 const STEP = 1 / 60 + 1e-7; // one fight frame per drawn frame (a hair over, so rounding never skips a step)
 const BEAT = 75; // frames: two beats of the title music (96 a minute). Every cut after the title lands on this grid.
 const SFX = { 'papercut.volume': JSON.stringify({ music: 0, sfx: 0.8 }) };
 const MUSIC = { 'papercut.volume': JSON.stringify({ music: 0.8, sfx: 0 }) };
 const MATH_SEED = 11;
-const TMP = join(HERE, 'cache', 'highlights');
+const TMP = join(HERE, 'cache', VERTICAL ? 'highlights-vertical' : 'highlights');
+const FILE = VERTICAL ? 'papercut_highlights_vertical.mp4' : 'papercut_highlights_1080p60.mp4';
+// A tall frame is narrower than the longest captions: let them wrap, and lift them clear of the phone's own buttons.
+const TALL_CAPTION = `#__cap{white-space:normal;text-align:center;width:max-content;max-width:86%;bottom:15%}`;
 const only = process.argv[2]; // re-capture one clip (the others are reused from the cache)
 
-const edit: string[] = JSON.parse(readFileSync(SCRIPT, 'utf8')).edit;
+const edit: string[] = JSON.parse(readFileSync(SCRIPT, 'utf8'))[VERTICAL ? 'editVertical' : 'edit'];
 const clips = Object.fromEntries(loadClips().map((c) => [c.name, c])) as Record<string, Clip>;
 
 // ---------- 1. check every clip, and fit the cuts to the beat ----------
@@ -48,6 +54,7 @@ async function captureClip(browser: any, url: string, c: Clip): Promise<Part[]> 
   const span = (c.show[c.show.length - 1][1] - c.show[0][0]) / FPS + 3;
   const page: Page = await openGame(browser, url, { w: W, h: H, start: c.endless ? 'endless' : 'practice', audioSecs: span, storage: SFX, mathSeed: MATH_SEED });
   await prepare(page);
+  if (VERTICAL) await page.addStyleTag({ content: TALL_CAPTION });
   await page.evaluate((codes) => (window as any).__store.dress(codes), c.looks);
   // Warm the camera up on the opening positions (both fighters idle), then start the scripted run from frame 0.
   await page.evaluate(([s, a, b]) => (window as any).__store.script(s, a, b, true), [start, r.inputs[0], r.inputs[1]] as const);
@@ -93,7 +100,11 @@ async function recordMusic(browser: any, url: string, secs: number, file: string
   await page.close();
 }
 
-const cards: Record<string, Record<string, string | number>> = {
+const cards: Record<string, Record<string, string | number>> = VERTICAL ? {
+  title: { bg: '/tools/store/cache/tall.png', lw: 0.86, at: '0.5,0.2' },
+  match: { bg: '/tools/store/cache/tall.png', filter: 'blur(14px) saturate(.7) brightness(.8)', lw: 0.9, at: '0.5,0.47', text: 'MATCH POINT', shadow: 1 },
+  end: { bg: '/tools/store/cache/tall.png', filter: 'blur(14px) saturate(.7) brightness(.85)', lw: 0.86, at: '0.5,0.26', lines: 'Duel a friend online|Or cut down endless bots|Play in your browser|papercut.marz.gg*', ls: 0.03, lt: 0.42 },
+} : {
   title: { bg: '/tools/store/cache/wide.png', lw: 0.46, at: '0.27,0.16' },
   match: { bg: '/tools/store/cache/wide.png', filter: 'blur(14px) saturate(.7) brightness(.8)', lw: 0.6, at: '0.5,0.47', text: 'MATCH POINT', shadow: 1 },
   end: { bg: '/tools/store/cache/wide.png', filter: 'blur(14px) saturate(.7) brightness(.85)', lw: 0.62, at: '0.5,0.3', lines: 'Ranked and friendly duels online|Tournaments for up to 8|Endless, with leaderboards|Wishlist on Steam*', ls: 0.05, lt: 0.52 },
@@ -158,7 +169,7 @@ const ms = Math.round(musicAt * 1000);
 ffmpeg('-i', join(TMP, 'cut.mkv'), '-i', join(TMP, 'music.wav'),
   '-filter_complex', `[1:a]adelay=${ms}|${ms},volume=0.7[m];[0:a][m]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]`,
   '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-maxrate', '8M', '-bufsize', '16M', '-pix_fmt', 'yuv420p', '-r', String(FPS),
-  '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', join(OUT, 'trailer', 'papercut_highlights_1080p60.mp4'));
+  '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', join(OUT, 'trailer', FILE));
 console.log(`wrote highlights trailer: ${t.toFixed(1)} s`);
 
 await browser.close();
