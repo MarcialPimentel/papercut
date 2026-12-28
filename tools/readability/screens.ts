@@ -181,6 +181,9 @@ export async function checkFit(win: BrowserContext, url: string, names: string[]
   return out;
 }
 
+/** The story's last fight, a moment in. */
+const lastPage = async (p: Page) => { await click(p, '#bStory'); await click(p, '[data-fight="2"]'); await click(p, '#bPageGo'); await tick(p, 40); };
+
 /** Every screen a player reads, and how to get there from a freshly opened page. */
 export const SCREENS: Record<string, { opts?: PageOpts; go: (p: Page) => Promise<void> }> = {
   title: { go: async () => {} },
@@ -197,6 +200,12 @@ export const SCREENS: Record<string, { opts?: PageOpts; go: (p: Page) => Promise
   fighter: { opts: { storage: { 'papercut.name': LONG[0] } }, go: async (p) => { await click(p, '#bFighter'); await say(p, { t: 'rank', you: rank(LONG[0], 'Newsprint') }); await tick(p, 3); } },
   training: { go: (p) => click(p, '#bPractice') },
   defence: { go: (p) => click(p, '#bDefence') },
+  story: { opts: { storage: { 'papercut.story': 'sumi.2' } }, go: (p) => click(p, '#bStory') },
+  // The story's longest page, before the fight and after it's lost and won.
+  storyPage: { opts: { storage: { 'papercut.story': 'sumi.2' } }, go: async (p) => { await click(p, '#bStory'); await click(p, '[data-fight="2"]'); } },
+  storyLost: { opts: { storage: { 'papercut.story': 'sumi.2' } }, go: async (p) => { await lastPage(p); await p.evaluate(() => { const s = (window as any).__pc.mode.s; s.phase = 'over'; s.phaseT = 500; }); await tick(p, 2); } },
+  storyWon: { opts: { storage: { 'papercut.story': 'sumi.2' } }, go: async (p) => { await lastPage(p); await p.evaluate(() => { const s = (window as any).__pc.mode.s; s.f[0].wins = 3; s.phase = 'ko'; s.phaseT = 178; s.roundWinner = 0; }); await tick(p, 3); } },
+  storyFight: { opts: { storage: { 'papercut.story': 'sumi.2' } }, go: async (p) => { await lastPage(p); } },
   leaderboard: { go: async (p) => { await click(p, '#bBoard'); await p.waitForTimeout(150); } },
   replays: { go: async (p) => { await click(p, '#bReplays'); await p.waitForTimeout(150); } },
   settings: { go: (p) => click(p, '#bSettings') },

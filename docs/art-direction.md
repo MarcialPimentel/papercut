@@ -110,6 +110,9 @@ Deviation from the brief, on purpose: the red sun in Marz's character sheet stay
 |---|---|---|
 | Player 1 | **Kami** | 紙, "paper". White gi and hakama, indigo sash and grip |
 | Player 2 / practice dummy | **Sumi** | 墨, "ink". Black hakama, gold sash |
+| Story rival | **Nori** | 糊, "glue". A glue bottle's cap, paste running down the robe |
+| Story rival | **Hasami** | 鋏, "scissors". A crest of open scissors, dashed cut lines |
+| Story, last page | Kami or Sumi | A helmet folded from paper, handwriting all over the robe |
 | Round 1 | **Graph Paper Dojo** | A hall still being drafted: ruler posts and beam, graph-paper screens, pencils on the practice-sword rack, paper mountains and a legal-yellow sun through the open front |
 | Round 2 | **Ruled Courtyard** | A three-floor castle keep, lined-paper walls with punched holes to shoot through, pines, divider-tab flags on pencil poles |
 | Round 3 | **Legal Pad Grove** | Morning mist in a bamboo grove, pale at the back and dark olive at the front, a hut at the end of the path, falling leaves |

@@ -8,7 +8,7 @@ import { desktop, store } from './store';
 export const INSTALL_KEY = 'papercut.install';
 export const STATS_KEY = 'papercut.stats';
 
-export type PlayMode = 'ranked' | 'quick' | 'room' | 'tournament' | 'dojo_room' | 'endless' | 'dojo_solo' | 'training' | 'tutorial' | 'watching' | 'replay';
+export type PlayMode = 'ranked' | 'quick' | 'room' | 'tournament' | 'dojo_room' | 'endless' | 'story' | 'dojo_solo' | 'training' | 'tutorial' | 'watching' | 'replay';
 export type How = 'done' | 'left' | 'disconnect' | 'rival_left' | 'error' | 'closed';
 export type Device = 'mouse' | 'pad' | 'touch';
 export type GuardStyle = 'flick' | 'cursor' | 'pad';

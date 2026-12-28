@@ -10,7 +10,8 @@ const CLOUD_KEYS = [
   'papercut.name', // tournament name
   'papercut.id', // your ranked identity, so your rating follows you
   'papercut.endlessBest',
-  'papercut.look', // your fighter's colours, outfit and sword
+  'papercut.look', // your fighter's colours, outfit, sword and hat
+  'papercut.story', // who you play in the story, and how many of its fights you've won
   'papercut.bindings',
   'papercut.guard',
   'papercut.volume',
@@ -27,8 +28,9 @@ function pick(data) {
 }
 
 /** This PC's saved values with the cloud's copy laid over them. The cloud wins (it holds the latest
- *  values from whichever PC played last), except that the best Endless run is the higher of the two
- *  and a finished tutorial stays finished. */
+ *  values from whichever PC played last), except that the best Endless run is the higher of the two, the story
+ *  keeps whichever PC got further, and a finished tutorial stays finished. */
+const beaten = (v) => Number(String(v).split('.')[1]) || 0;
 function merge(local, cloud) {
   const out = { ...local };
   if (!cloud || typeof cloud !== 'object') return out;
@@ -36,6 +38,7 @@ function merge(local, cloud) {
     const v = cloud[k];
     if (typeof v !== 'string') continue;
     if (k === 'papercut.endlessBest') out[k] = String(Math.max(Number(v) || 0, Number(local[k]) || 0));
+    else if (k === 'papercut.story' && beaten(local[k]) > beaten(v)) out[k] = local[k];
     else if (k === 'papercut.tutorial' && local[k] === 'done') out[k] = 'done';
     else out[k] = v;
   }

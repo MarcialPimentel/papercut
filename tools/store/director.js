@@ -7,6 +7,9 @@
 
 (() => {
   const cfg = window.__STORE_CFG || {};
+  // Never lock the pointer: on Windows even a hidden headless browser obeys, fencing the real mouse into a box the
+  // size of its viewport at the top-left of the screen until the capture ends.
+  Element.prototype.requestPointerLock = function () { return Promise.resolve(); };
   // Saved settings for a fresh browser: skip the first-visit tutorial offer, plus any the tool asks for (e.g. volumes).
   try {
     localStorage.setItem('papercut.tutorial', 'done');
