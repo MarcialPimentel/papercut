@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
 import { build, preview } from 'vite';
+import { noMouseLock } from '../no-mouse-lock.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -31,7 +32,7 @@ export async function openTools(): Promise<{ url: string; browser: Browser; clos
     // Software WebGL, so it draws the same on any PC. Started as its own process so it can be stopped outright:
     // a normal close can hang for half a minute on Windows.
     const proc = await chromium.launchServer({ executablePath, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-    const browser = await chromium.connect(proc.wsEndpoint());
+    const browser: Browser = noMouseLock(await chromium.connect(proc.wsEndpoint()));
     const stop = () => { proc.process().kill('SIGKILL'); };
     return { url, browser, close: async () => { stop(); await shut(); } };
   } catch (e) { await shut(); throw e; }
