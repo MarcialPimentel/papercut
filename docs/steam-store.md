@@ -1,71 +1,70 @@
 # Putting Papercut on Steam: the store page
 
-_Written 2026-11-02 for issue #41. Steam's rules change now and then; where this guide and Steamworks disagree, Steamworks wins (and tell Claude, so this guide gets fixed)._
+_Written 2026-11-02 for issue #41, updated 2026-12-28. Steam's rules change now and then; where this guide and Steamworks disagree, Steamworks wins (and tell Claude, so this guide gets fixed)._
 
-Everything to upload is in [`art/store/`](../art/store/); the words are in [`art/store/store-copy.md`](../art/store/store-copy.md). This guide covers the account, the fee, the store page and "Coming soon". The game build itself (the desktop app, #30) and Steamworks features (#31) come later.
+Everything to upload is in [`art/store/`](../art/store/); the words are in [`art/store/store-copy.md`](../art/store/store-copy.md). This guide covers the account, the fee, the store page and "Coming soon". The desktop app is in [desktop.md](desktop.md); achievements, cloud and the rest of the Steam features are in [steam.md](steam.md).
 
-## The clock: start it today
+## Where it stands (2026-12-28)
 
-| Step | How long | Why it matters |
-|---|---|---|
-| Sign up, pay the $100 fee | 30 minutes | **Starts the 30-day wait.** New developers can't release a game until 30 days after paying its fee |
-| Tax, bank and identity checks | 15 to 30 days | Steam can't pay you, and some steps stay locked, until they're done |
-| Store page review | 3 to 7 working days | Valve checks the page before it can go public |
-| "Coming soon" page live | at least 2 weeks | Required before release |
+The app exists on Steam and is **hidden**. Nothing is public and nothing has been sent for review.
 
-If you pay on **2 November**, the earliest release is about **2 December**, and only if the "Coming soon" page is public by **18 November**. So aim to submit the page for review by **7 November**.
+| Item | State |
+|---|---|
+| Steamworks account, $100 fee, app created | Done |
+| Basic info, descriptions, tags, support link, developer and publisher name (MARZ) | Saved |
+| Content survey | Published on Marz's yes, 2026-12-27 |
+| App icon and shortcut icon (the cut "P") | Uploaded; approved by Marz 2026-12-28 |
+| Five screenshots | Uploaded as a draft; waiting for Marz's look |
+| Capsules | Not uploaded: the logo needs to be bigger on the header and main capsules first |
+| Library art | Not uploaded |
+| Controller answers | Waiting for a test with a real controller |
+| Planned release date, price | Marz's calls, not set |
+| Trailers | Need a new cut: the 34-second play trailer shows an old fighter model (v3) |
 
-The fee: **$100 per game**, non-refundable. Valve gives it back in your payouts once the game has earned $1,000.
+## The clock
 
-> Valve's own pages disagree on the wait (the Steam Direct page says 30 days, an older onboarding page says 21). Plan on 30.
+| Step | How long |
+|---|---|
+| Store page review | Allow a week. If Valve asks for changes, it's reviewed again |
+| "Coming soon" page public | At least 2 weeks before release |
+| Build review | Allow 3 weeks |
+| Wait after paying the fee | Valve's public pages have said both 30 and 21 days. The fee was paid by 2026-12-27, so this is over by late January 2027 either way |
 
-## Part 1: Join Steamworks and pay the fee
+The fee is $100 per game, non-refundable. Valve gives it back in the payouts once the game has earned $1,000.
 
-You need: your Steam account, your legal name and address, a payment card, your bank details, and your tax number (in the US a Social Security Number; elsewhere your country's tax ID).
+## Parts 1 and 2: join Steamworks and create the app
 
-1. In a browser, go to **https://partner.steamgames.com** and sign in with your Steam account. Turn on Steam Guard (the mobile authenticator) first if Steamworks asks for it.
-2. Click **Join Steamworks** (or **Sign up**, depending on the page).
-3. Sign the **Non Disclosure Agreement** and the **Steam Distribution Agreement** (click through, type your name).
-4. **Company information:** if you're publishing as yourself, pick **Sole Proprietorship** (or "Individual") and type your **legal first and last name**. Not "Marz", not a studio name: it must match your bank account and tax ID exactly, or payouts fail.
-5. **Pay the Steam Direct fee:** $100 for one game ("app credit"). Pay with a card, not Steam Wallet funds.
-6. **Tax interview:** Steamworks asks questions and fills in the right form for you (US citizens: like a W-9; outside the US: like a W-8BEN, which can lower US tax withheld if your country has a treaty). Answer as an individual.
-7. **Bank information:** routing (or SWIFT/IBAN) and account number. The account holder name must be the same legal name as step 4.
-8. **Identity verification:** follow the prompts (a photo of your ID, sometimes a selfie).
-9. You'll see a dashboard with your checks pending. That's normal; carry on with Part 2 while they finish.
-
-## Part 2: Create the app
-
-1. On the Steamworks home page, click **Create new app** (it uses the app credit you just bought).
-2. Name it **Papercut**. Steamworks gives it an **App ID** (a number). Send the App ID to Claude: the desktop build (#30) and Steamworks features (#31) need it.
-3. Click into the app. You land on its **landing page**, with a **checklist** on the right. That checklist is the to-do list for the store page and, later, the release.
+Done (2026-12). For another game: pay the fee at **https://partner.steamgames.com**, then click **Create new app**. Only Marz enters payment, tax, bank or ID details.
 
 ## Part 3: Fill in the store page
 
-From the app's landing page, click **Edit Store Page**. Work through each tab; the items marked with a star (*) are required. Click **Save** at the bottom of each tab. A red bar at the top means you have unsaved or unpublished changes; that's fine until Part 4.
+From the app's landing page, click **Edit Store Page**. Work through each tab; the items marked with a star (*) are required. Click **Save** at the bottom of each tab. A bar at the top means there are unpublished changes; that's fine until Part 4.
 
 ### Basic Info tab
 1. **Short description:** paste the short description from `art/store/store-copy.md`.
 2. **Genre:** Action and Indie. Leave the others unticked.
-3. **Developer / Publisher:** your legal name, or the name you want shown (this one *can* be a studio name, it's display only).
+3. **Developer / Publisher:** **MARZ**, for both (Marz, 2026-12-27).
 4. **Supported languages:** English (interface and subtitles). No full audio. Only tick languages the game actually supports.
 5. **Website:** `https://papercut.marz.gg`. (Steam doesn't allow links inside the descriptions, so this is the place.)
-6. **Controller support:** leave it as **no controller support** until #32 ships. **Steam Deck:** leave it untested.
-7. **Release date:** pick **Coming soon** and set the display text to **"Coming soon"** (or "December 2026" once you're sure). Don't promise a date you might miss.
+6. **Controller support:** the game has it since #32 (menus and fights). Test it with a real controller before answering Steam's questions. **Steam Deck:** leave it untested until someone has played it on a Deck.
+7. **Release date:** Marz's call. Don't enter one without Marz's own yes.
 
 ### Description tab
 1. **About This Game:** paste the long description from `art/store/store-copy.md`, tags and all (`[h2]`, `[b]`, `[list]` are Steam's formatting).
-2. **Mature content:** answer the **Content Survey** honestly. The game has stylised sword violence: paper fighters get cut and split in two, with red paper (not blood or gore). Tick "Some violence or gore" with that description, and nothing else.
-3. **AI-generated content disclosure** (in the Content Survey): the game's code, the store text and the store art layout were made with an AI assistant (Claude). Steam asks about AI-generated content that ships with the game or is on the store page. My recommendation: **disclose it**, in one plain line, for example "Code, store text and promotional layouts were made with AI assistance; the fighters were modelled by the developer in Blender." It's your call, but Valve can remove pages that hide it.
+2. **Content Survey:** done and published on 2026-12-27, including the AI disclosure. Answer it again if the game's content changes.
+3. **Only list what's in the game.** If a mode is added or dropped, change `store-copy.md` and this text together.
 4. **Legal / EULA:** skip (Steam's default subscriber agreement applies).
-5. **System requirements:** fill in after #30 (the desktop app), when we know what it needs. For now: Windows 10, 4 GB RAM, integrated graphics, 500 MB disk.
+5. **System requirements:** not filled in yet. Measure the desktop app on a modest PC first.
 
 ### Tags (Tag Wizard)
 1. On the landing page, find **Tags** (or the **Tag Wizard** link in the checklist).
-2. Add the 20 tags from `art/store/store-copy.md` **in that order**. Drag to reorder if needed: the first 5 describe the game everywhere on Steam.
+2. Add the 16 tags from `art/store/store-copy.md` **in that order**. Drag to reorder if needed: the first 5 describe the game everywhere on Steam.
 3. If a tag isn't offered, pick the closest one the wizard suggests.
 
 ### Graphical Assets: store
-Go to **Graphical Assets → Store Assets**. Drag each file onto its box; Steamworks checks the size and complains if it's wrong.
+Go to **Graphical Assets → Store Assets**. Drag the files onto the drop area; Steam sorts them by size. The header capsule and library header are the same size, so pick the type for those two by hand.
+
+**Before uploading:** make the logo bigger on the header and main capsules (it covers about an eighth of the picture or less). Valve's rules also ask for PG-13 capsule art, and ours shows a paper fighter cut in two, so check that with the new render.
 
 | Box | File in `art/store/` |
 |---|---|
@@ -87,15 +86,24 @@ Same page, **Library Assets** section (or tab).
 
 After uploading the logo, Steamworks shows a **preview** of the hero with the logo on it: pick **bottom left** for the logo position.
 
-### Community icon
-Under **Community Assets** (or **App Admin → Community**), upload `logo/community_icon_184x184.png` as the **Community Icon**. (The Windows app icon comes with the desktop build, #30.)
+### Icons
+Under **App Admin → Client Images**. Both are the cut "P", not the sword: it still reads at 16 pixels.
+
+| Box | File |
+|---|---|
+| App Icon (184 x 184 JPG) | made from `logo/community_icon_512x512.png` |
+| Shortcut Icon (512 x 512 PNG) | `logo/community_icon_512x512.png` |
+
+Leave "Convert shortcut icon to app icon" unticked: the App Icon has its own file.
 
 ### Screenshots
-1. **Graphical Assets → Screenshots.** Drag in all eight from `art/store/screenshots/` (1920 x 1080, from the real game).
-2. Drag them into this order: 04, 01, 06, 02, 05, 03, 07, 08 (the counter cut first: it's the hook).
-3. Tick **"Suitable for all ages"** on 02, 03, 05, 07 and 08 (Steam needs at least four). Leave the three with cuts (01, 04, 06) unticked.
+Five are on the page, taken on 2026-12-28 from build `cd486c6` with model v5. In order: leap attack, stagger, round start, Endless, match won. All five are marked **Gameplay** and **suitable for all ages**, because none shows a cut fighter. Steam needs five of each.
+
+The eight in `art/store/screenshots/` show the old model (v3). Don't upload those.
 
 ### Trailers
+**Hold these:** the gameplay trailer below shows the old model (v3) and needs a new cut first.
+
 There are two. Upload both; the highlights cut goes first, because Steam autoplays the first trailer (muted) on the store page.
 
 1. On the landing page, open **Trailers** (or **Graphical Assets → Trailers**). Click **Upload new trailer**.
@@ -108,7 +116,7 @@ There are two. Upload both; the highlights cut goes first, because Steam autopla
 
 1. Click **Preview changes in store** (top right) and look over the page: capsule, screenshots, trailer, text. Check it in the small preview too: the logo must stay readable.
 2. Open the **Publish** tab and click **Prepare for Publishing**, then **Publish**. This only uploads the page to Steam's servers; it stays hidden until it's approved and you make it visible.
-3. Back on the landing page, the **Store Presence** part of the checklist should be all green. Click **Mark as ready for review** (Valve asks for this at least 7 working days before you want the page public).
+3. Back on the landing page, the **Store Presence** part of the checklist should be all green. Click **Mark as ready for review** (at least 7 working days before you want the page public).
 4. Wait for the email from Valve (usually 3 to 5 working days). If they ask for changes, tell Claude what they said; most fixes are one re-render.
 5. Once approved, a **"Release your Coming Soon page"** (or similar) button appears on the landing page. Click it. The page is now public, people can wishlist it, and **the 2-week clock starts**.
 
