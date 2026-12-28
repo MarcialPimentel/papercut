@@ -110,10 +110,12 @@ Deviation from the brief, on purpose: the red sun in Marz's character sheet stay
 |---|---|---|
 | Player 1 | **Kami** | 紙, "paper". White gi and hakama, indigo sash and grip |
 | Player 2 / practice dummy | **Sumi** | 墨, "ink". Black hakama, gold sash |
-| Round 1 | **Graph Paper Dojo** | Folded marble mountains, black torii, legal-yellow sun |
-| Round 2 | **Ruled Courtyard** | A white castle, ink sun |
-| Round 3 | **Legal Pad Grove** | Bamboo rolled from yellow pad paper |
-| Match win | **The back cover** | Marble at night: paper moon, lanterns |
+| Round 1 | **Graph Paper Dojo** | A hall still being drafted: ruler posts and beam, graph-paper screens, pencils on the practice-sword rack, paper mountains and a legal-yellow sun through the open front |
+| Round 2 | **Ruled Courtyard** | A three-floor castle keep, lined-paper walls with punched holes to shoot through, pines, divider-tab flags on pencil poles |
+| Round 3 | **Legal Pad Grove** | Morning mist in a bamboo grove, pale at the back and dark olive at the front, a hut at the end of the path, falling leaves |
+| Match win | **The back cover** | Night: a big paper moon, a calm indigo sky, strings of lanterns; the marble speckle keeps to the floor and hills |
+
+**How a stage is built (since 2026-12-28, `src/render/stage.ts`):** a painted backdrop, then three rows of flat cut card with an ink edge. Far rows are pale and near rows dark. Something to look at stands near the middle, busy detail keeps to the sides so blades read clearly, and a few small pieces move (still when the player asks for less motion). Pictures of every page: `node tools/stages/shots.mjs <folder> 0,1,2,3`.
 
 Code IDs will be short English (`kami`, `sumi`, `graph_dojo`), so display names can change freely.
 
