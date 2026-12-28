@@ -16,7 +16,7 @@ beforeAll(async () => {
   puppet = puppetFrom(gltf.scene);
 });
 
-const ALL: Pick[] = COLOUR_SETS.flatMap((c) => [false, true].flatMap((light) => OUTFITS.flatMap((o) => SWORDS.flatMap((s) => FIGHTERS.map((f) => ({ set: c.id, light, outfit: o.id, sword: s.id, fighter: f.id }))))));
+const ALL: Pick[] = COLOUR_SETS.flatMap((c) => [false, true].flatMap((light) => OUTFITS.flatMap((o) => SWORDS.flatMap((s) => FIGHTERS.map((f) => ({ set: c.id, light, outfit: o.id, sword: s.id, fighter: f.id, hat: '' as const }))))));
 
 /** Hue (degrees), saturation and lightness of a #RRGGBB colour. */
 function hueSat(hex: string) {

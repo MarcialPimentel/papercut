@@ -20,7 +20,7 @@ const MENU_SIDE = 0.8, MENU_FAR = 16;
 /** Endings: how high the camera looks, per metre of distance, so the winner's feet stand above the banner. */
 const LOW = 0.08;
 /** Has this seat just won the whole match? */
-const decides = (s: State, seat: number) => s.cfg.wins > 0 && !s.cfg.gauntlet && s.f[seat].wins >= s.cfg.wins;
+const decides = (s: State, seat: number, last = 0) => s.cfg.gauntlet ? last > 0 && seat === 0 && s.f[0].wins >= last : s.cfg.wins > 0 && s.f[seat].wins >= s.cfg.wins;
 
 export class View {
   readonly renderer: THREE.WebGLRenderer;
@@ -35,6 +35,8 @@ export class View {
   private sceneryPage = -1;
   /** Endless: the look for each fresh bot (null = keep the current one). */
   spawnLook: (() => Look) | null = null;
+  /** The story's last page: cutting this many rivals wins it, so that cut gets the match-winning treatment (0 = never, as in Endless). */
+  lastRival = 0;
   /** Called when a fighter loses part of the strip (for the HUD's falling sliver). */
   onStrip: (seat: number, hp: number, lost: number) => void = () => {};
   private shake = 0;
@@ -132,7 +134,7 @@ export class View {
     if (!quiet && s.phase === 'fight' && sec !== this.lastSec && sec <= 10 && sec > 0) sfx.tick(sec);
     this.lastSec = sec;
     // The round result sounds when its banner appears.
-    if (!quiet && s.phase === 'ko' && s.phaseT === 54 && s.roundWinner >= 0) { if (decides(s, s.roundWinner)) sfx.stamp(); else sfx.roundEnd(s.roundWinner === this.you); }
+    if (!quiet && s.phase === 'ko' && s.phaseT === 54 && s.roundWinner >= 0) { if (decides(s, s.roundWinner, this.lastRival)) sfx.stamp(); else sfx.roundEnd(s.roundWinner === this.you); }
   }
 
   private event(s: State, e: FightEvent) {
@@ -181,7 +183,7 @@ export class View {
         fx.label(e.counter ? 'Counter cut' : 'K.O.', e.x, e.y + 0.9, 'cut');
         fx.razor(e.x, e.y, e.ang, C.red, 4.6); fx.burst(e.x, e.y, [C.red, C.redDeep, C.paper, C.red], 30, dir); sfx.ko(e.counter, pan(e.x));
         // The cut that decides the match: longer in slow motion, a bigger slash and more paper in the air.
-        const last = decides(s, e.p);
+        const last = decides(s, e.p, this.lastRival);
         fx.slash(e.x, e.y, e.ang, last); fx.burst(e.x, e.y, [C.paper, this.fighters[def].look.colors.robe ?? C.paper, C.red], last ? 34 : 14, dir, 2.4);
         this.shake = 0.2; this.slowmo = FEEL.slowmo * (last ? 1.4 : 1); this.killCam = last ? 2.1 : 1.6; this.koSeat = def;
         this.fighters[def].split([e.x, e.y], e.ang, dir);

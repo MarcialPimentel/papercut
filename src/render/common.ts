@@ -13,7 +13,7 @@ export const C = {
  *  wide sleeves, or Sumi's long hair worn down and tied-back sleeves; pieces named "kami_..." / "sumi_..." in the Blender
  *  file). Without a variant, the seat decides: player 1 is Kami, player 2 is Sumi. The samurai is painted as Kami
  *  in Blender; a look only lists what it changes. */
-export interface Look { name: string; colors: Record<string, string>; key?: string; outfit?: string; sword?: string; variant?: 'kami' | 'sumi'; belt?: Belt | null }
+export interface Look { name: string; colors: Record<string, string>; key?: string; outfit?: string; sword?: string; variant?: 'kami' | 'sumi'; belt?: Belt | null; hat?: string; taped?: boolean }
 export const KAMI: Look = { name: 'Kami', colors: {}, variant: 'kami' };
 // Sumi wears Kami's robes inverted: a cream robe over an indigo kimono, indigo prints (Marz's pick), and their own
 // long hair worn down and tied-back sleeves (#37, Marz's pick).

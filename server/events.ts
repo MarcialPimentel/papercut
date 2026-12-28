@@ -3,7 +3,7 @@
 // ranked id or address. Anything the list doesn't know is dropped. Read on the private /players page.
 
 /** Every way of playing, as the game names it in a mode_end event. */
-export const MODES = ['ranked', 'quick', 'room', 'tournament', 'dojo_room', 'endless', 'dojo_solo', 'training', 'tutorial', 'watching', 'replay'] as const;
+export const MODES = ['ranked', 'quick', 'room', 'tournament', 'dojo_room', 'endless', 'story', 'dojo_solo', 'training', 'tutorial', 'watching', 'replay'] as const;
 export type PlayMode = (typeof MODES)[number];
 /** The modes fought online against another person. */
 export const ONLINE_MODES: readonly PlayMode[] = ['ranked', 'quick', 'room', 'tournament', 'dojo_room'];

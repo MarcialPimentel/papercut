@@ -51,6 +51,8 @@ export class Hud {
   /** The key or button that restarts, for "Press R or Rematch" (null if none is bound). Set by main. */
   restartKey: string | null = 'R';
   private again(what: string) { return this.restartKey ? `Press ${this.restartKey} or Rematch to ${what}.` : `Rematch to ${what}.`; }
+  /** A story fight: its rivals' names in order (null = not the story). */
+  story: readonly string[] | null = null;
   private cfg: MatchCfg = DEFAULT_CFG;
   private lastTrack = '';
   private lastTally = '';
@@ -96,16 +98,18 @@ export class Hud {
     });
     const g = s.cfg.gauntlet, cut = s.f[0].wins, def = !!s.cfg.defence, cuts = def || !!s.cfg.training;
     if (s.cfg.wins === 0) {
-      const t = this.tutorial ? ['', ''] : g ? [`Bots cut: ${cut}`, `Level ${botLevel(cut)}`]
+      const t = this.tutorial ? ['', ''] : g && this.story ? [`Cut: ${Math.min(cut, this.story.length)} of ${this.story.length}`, 'No healing'] : g ? [`Bots cut: ${cut}`, `Level ${botLevel(cut)}`]
         : cuts ? [`Cuts: ${s.f[0].wins}`, `Cuts: ${s.f[1].wins}`] : [`Rounds: ${s.f[0].wins}`, `Rounds: ${s.f[1].wins}`];
       const key = t.join('|') + (g ? `|Bot ${cut + 1}` : '');
       if (key !== this.lastTally) {
         this.lastTally = key;
         this.bars.forEach((bar, i) => { (bar.querySelector('.tally') as HTMLElement).textContent = t[i]; });
-        if (g) this.bars[1].querySelector('.nm')!.textContent = `Bot ${cut + 1}`;
+        if (g) this.bars[1].querySelector('.nm')!.textContent = this.story ? this.story[Math.min(cut, this.story.length - 1)] : `Bot ${cut + 1}`;
       }
     }
     let html = '';
+    /** Endless and the story's last page: who was just cut. */
+    const bot = this.story ? this.story[Math.max(0, cut - 1)] : `Bot ${cut}`;
     const name = (i: number) => (this.names?.[i] ?? LOOKS[i].name) + (this.you === i ? ' (you)' : '');
     const plain = (i: number) => this.names?.[i] ?? LOOKS[i].name;
     if (def) {
@@ -126,6 +130,7 @@ export class Hud {
 
     if (s.phase === 'intro') {
       html = s.phaseT >= RULES.introCut ? 'Cut!'
+        : g && this.story ? `${esc(this.story[Math.min(cut, this.story.length - 1)])}<small>${cut + 1} of ${this.story.length} · ${PAGES[s.page].name}</small>`
         : g ? `Bot ${cut + 1}<small>Level ${botLevel(cut)} · ${PAGES[s.page].name}</small>`
         : def ? `Dojo Defense<small>Cut them down, then run for their cover. ${esc(plain(0))} runs right, ${esc(plain(1))} runs left.</small>`
         : s.cfg.training ? `Training<small>${PAGES[s.page].name}</small>`
@@ -137,16 +142,18 @@ export class Hud {
       const why = howText(s, s.roundWinner === 0 ? LOOKS[1].name : 'You').replace(/^Counter cut! /, '').replace(/: instant K\.O\.$/, '.');
       html = `Counter cut<small>${why} Instant K.O.</small>`;
     } else if (s.phase === 'ko' && s.phaseT > 54 && g && s.roundWinner >= 0) {
-      html = s.roundWinner === 0 ? `Bot ${cut} cut<small>${howText(s, `Bot ${cut}`)}</small>` : `Cut down<small>${howText(s, 'You')}</small>`;
+      html = s.roundWinner === 0 ? `${bot} cut<small>${howText(s, bot)}</small>` : `Cut down<small>${howText(s, 'You')}</small>`;
     } else if (s.phase === 'ko' && s.phaseT > 54) {
       html = s.roundWinner >= 0 ? `${name(s.roundWinner)} takes round ${s.round}<small>${howText(s, this.names?.[1 - s.roundWinner] ?? LOOKS[1 - s.roundWinner].name)}</small>`
         : `Draw<small>${s.how === 'Time' ? 'Time ran out with the strips level.' : s.how} The round is replayed.</small>`;
+    } else if (s.phase === 'over' && g && this.story) {
+      html = `Cut down<small>${cut} of ${this.story.length} cut. The page starts again in a moment…</small>`;
     } else if (s.phase === 'over' && g) {
       html = `Run over<small>${cut} bot${cut === 1 ? '' : 's'} cut. ${cut > this.best ? 'A new best!' : `Best: ${this.best}.`} ${this.placeNote || 'Checking the leaderboard…'} ${this.again('run again')}</small>`;
     } else if (s.phase === 'over') {
       const w = matchWinner(s);
       const waiting = mySeat !== null && s.rematch[mySeat];
-      const hint = this.replay ? 'End of the replay. Esc for your replays.' : this.ranks ? `${this.rankNote || 'Counting the result…'} Esc for the menu.` : this.tourney ? 'Back to the bracket in a moment…' : !this.online ? this.again('start a new match') : waiting ? 'Waiting for your rival to say yes…' : this.again('fight again');
+      const hint = this.replay ? 'End of the replay. Esc for your replays.' : this.ranks ? `${this.rankNote || 'Counting the result…'} Esc for the menu.` : this.tourney ? 'Back to the bracket in a moment…' : this.story ? 'The story goes on in a moment…' : !this.online ? this.again('start a new match') : waiting ? 'Waiting for your rival to say yes…' : this.again('fight again');
       html = def
         ? `${name(w)} wins<small>Across ${esc(plain(1 - w))}'s cover with ${s.f[w].wins} cut${s.f[w].wins === 1 ? '' : 's'} to ${s.f[1 - w].wins}. ${hint}</small>`
         : `${name(w)} wins<small>${s.f[w].wins}-${s.f[1 - w].wins}. ${hint}</small>`;
@@ -161,6 +168,6 @@ export class Hud {
       this.banner.classList.toggle('lesson', this.tutorial);
       if (html) this.bannerText.innerHTML = html;
     }
-    this.rematchBtn.hidden = this.tourney || this.replay || !!this.ranks || s.phase !== 'over' || (mySeat !== null && s.rematch[mySeat]);
+    this.rematchBtn.hidden = this.tourney || !!this.story || this.replay || !!this.ranks || s.phase !== 'over' || (mySeat !== null && s.rematch[mySeat]);
   }
 }

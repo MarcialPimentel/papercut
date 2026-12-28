@@ -9,6 +9,7 @@ import { clipConvex, type Pt } from './paper2d';
 import type { Look } from './common';
 import type { Piece, Shape, Variant } from './puppet';
 import { beltShapes } from './belts';
+import { hatShapes, tapeShapes } from './hats';
 import { stampBelt, type Belt } from '../net/protocol';
 
 export interface ColourSet { id: string; name: string; robe: string; kimono: string; hakama: string; hakamaDark: string }
@@ -33,6 +34,10 @@ export const OUTFITS = [
   { id: 'checker', name: 'Checker', note: 'A checkerboard rising from the hems' },
   { id: 'score', name: 'Sheet music', note: 'Lines of music with notes across the coat and sleeves' },
   { id: 'plain', name: 'Plain', note: 'A clean robe with just the hem band' },
+  // Worn by the story's rivals, and yours once you beat them (src/story/story.ts, REWARDS).
+  { id: 'paste', name: 'Paste', note: 'Nori\'s: glue running down from the shoulders' },
+  { id: 'cutline', name: 'Cut lines', note: 'Hasami\'s: dashed lines, cut here' },
+  { id: 'pages', name: 'Last page', note: 'Handwriting all over, signed at the hem' },
 ] as const;
 export type OutfitId = (typeof OUTFITS)[number]['id'];
 
@@ -60,16 +65,27 @@ export const FIGHTERS = [
   { id: 'sumi', name: 'Sumi', note: 'Long hair worn down and tied-back sleeves' },
 ] as const satisfies readonly { id: Variant; name: string; note: string }[];
 
+/** Paper hats, won in the story ('' is no hat). Drawn only: they sit above the eyes and never change a hit. */
+export const HATS = [
+  { id: '', name: 'None' },
+  { id: 'cap', name: 'Glue cap' },
+  { id: 'blades', name: 'Scissor crest' },
+  { id: 'kabuto', name: 'Folded helmet' },
+] as const;
+export type HatId = (typeof HATS)[number]['id'];
+
 /** What a player picked on the Fighter screen. */
-export interface Pick { set: string; light: boolean; outfit: OutfitId; sword: string; fighter: Variant }
-export const DEFAULT_PICK: Pick = { set: 'indigo', light: false, outfit: 'waves', sword: 'katana', fighter: 'kami' };
+export interface Pick { set: string; light: boolean; outfit: OutfitId; sword: string; fighter: Variant; hat: HatId }
+export const DEFAULT_PICK: Pick = { set: 'indigo', light: false, outfit: 'waves', sword: 'katana', fighter: 'kami', hat: '' };
 /** The practice dummy and the default player 2: Sumi, in Indigo worn light, as always. */
 export const SUMI_PICK: Pick = { ...DEFAULT_PICK, light: true, fighter: 'sumi' };
 
 const byId = <T extends { id: string }>(list: readonly T[], id: string) => list.find((x) => x.id === id);
 
-/** A pick as a short text code for the server, e.g. "kraft.l.stripes.folded.s" (the last letter: Kami or Sumi). */
-export const encodePick = (p: Pick) => `${p.set}.${p.light ? 'l' : 'd'}.${p.outfit}.${p.sword}.${p.fighter === 'sumi' ? 's' : 'k'}`;
+/** A pick as a short text code for the server, e.g. "kraft.l.stripes.folded.s" (the last letter: Kami or Sumi).
+ *  A hat goes straight after that letter ("sblades"): games from before hats then read the fighter as unknown and
+ *  still draw the rest, and the server's belt keeps its place. */
+export const encodePick = (p: Pick) => `${p.set}.${p.light ? 'l' : 'd'}.${p.outfit}.${p.sword}.${p.fighter === 'sumi' ? 's' : 'k'}${p.hat}`;
 /** Read a pick back; anything unknown falls back to the default, so a bad code can only look plain. */
 export function decodePick(code: unknown, fallback: Pick = DEFAULT_PICK): Pick {
   // Older codes have no fighter letter: then the fallback (the seat's own fighter) decides.
@@ -79,7 +95,8 @@ export function decodePick(code: unknown, fallback: Pick = DEFAULT_PICK): Pick {
     light: side === 'l' ? true : side === 'd' ? false : fallback.light,
     outfit: byId(OUTFITS, outfit ?? '') ? (outfit as OutfitId) : fallback.outfit,
     sword: byId(SWORDS, sword ?? '') ? sword : fallback.sword,
-    fighter: who === 's' ? 'sumi' : who === 'k' ? 'kami' : fallback.fighter,
+    fighter: who?.[0] === 's' ? 'sumi' : who?.[0] === 'k' ? 'kami' : fallback.fighter,
+    hat: byId(HATS, who?.slice(1) ?? '')?.id ?? '',
   };
 }
 
@@ -88,18 +105,21 @@ export function pairPicks(a: Pick, b: Pick): [Pick, Pick] {
   return [a, a.light === b.light ? { ...b, light: !a.light } : b];
 }
 
-/** A random look for an Endless bot (rand returns 0..1). */
+/** The prints only the story gives out. */
+const STORY_OUTFITS: readonly OutfitId[] = ['paste', 'cutline', 'pages'];
+/** A random look for an Endless bot (rand returns 0..1). Never a story rival's hat or print: those are earned. */
 export function randomPick(rand: () => number): Pick {
   const any = <T>(list: readonly T[]) => list[Math.min(list.length - 1, Math.floor(rand() * list.length))];
-  return { set: any(COLOUR_SETS).id, light: rand() < 0.5, outfit: any(OUTFITS).id, sword: any(SWORDS).id, fighter: any(FIGHTERS).id };
+  return { set: any(COLOUR_SETS).id, light: rand() < 0.5, outfit: any(OUTFITS.filter((o) => !STORY_OUTFITS.includes(o.id))).id, sword: any(SWORDS).id, fighter: any(FIGHTERS).id, hat: '' };
 }
 
 /** The look the fighter is drawn with: colours by Blender material role, plus the outfit and sword, and the rank
- *  belt the server says this player has earned (null: none, as on bots and on players the server doesn't know). */
-export function lookOf(p: Pick, name: string, belt: Belt | null = null): Look {
+ *  belt the server says this player has earned (null: none, as on bots and on players the server doesn't know).
+ *  `taped`: a story rival who was cut in half and has come back held together with tape. */
+export function lookOf(p: Pick, name: string, belt: Belt | null = null, taped = false): Look {
   const c = byId(COLOUR_SETS, p.set) ?? COLOUR_SETS[0];
   const [robe, kimono] = p.light ? [c.kimono, c.robe] : [c.robe, c.kimono];
-  return { name, key: stampBelt(encodePick(p), belt), belt, colors: { robe, kimono, hakama: c.hakama, hakamaDark: c.hakamaDark }, outfit: p.outfit, sword: p.sword, variant: p.fighter };
+  return { name, key: stampBelt(encodePick(p), belt) + (taped ? '+tape' : ''), belt, hat: p.hat, taped, colors: { robe, kimono, hakama: c.hakama, hakamaDark: c.hakamaDark }, outfit: p.outfit, sword: p.sword, variant: p.fighter };
 }
 
 // ---------- dressing the pieces ----------
@@ -194,6 +214,36 @@ const MOTIFS: Partial<Record<string, (b: ReturnType<typeof bbox>, coat: boolean,
     }
     return out;
   },
+  // Glue poured over the shoulders: a run of drips of different lengths, each ending in a round drop.
+  paste(b, coat) {
+    const out: Pt[][] = [], top = b.y1, w = 0.05;
+    for (let k = 0; k < 12; k++) {
+      const x = -0.56 + k * 0.1, len = [0.2, 0.34, 0.13, 0.27, 0.17, 0.4][k % 6] * (coat ? 1.8 : 0.7), y = top - 0.05 - len;
+      out.push(rect(x, y, x + w, top), Array.from({ length: 8 }, (_, i): Pt => [x + w / 2 + 0.038 * Math.cos((i * Math.PI) / 4), y + 0.038 * Math.sin((i * Math.PI) / 4)]));
+    }
+    return out;
+  },
+  // "Cut here": dashed lines slanting across, the way a pattern is marked.
+  cutline(b) {
+    const out: Pt[][] = [], n = 0.026, dash = 0.062;
+    for (const y of [-0.62, -0.36, -0.1, 0.16, 0.42]) for (let k = -7; k < 7; k++) {
+      const x = k * 0.1, at = y + x * 0.55;
+      if (at > b.y1 || at < b.y0 - 0.1) continue;
+      out.push([[x, at], [x + dash, at + dash * 0.55], [x + dash, at + dash * 0.55 + n], [x, at + n]]);
+    }
+    return out;
+  },
+  // Lines of handwriting: words as low zigzags of the pen, with gaps between them.
+  pages(b) {
+    const out: Pt[][] = [], t = 0.012;
+    for (let row = 0, y = b.y0 + 0.13; y < b.y1; y += 0.085, row++) for (let k = -14, x = -0.6; x < 0.6; k++, x += 0.028) {
+      if ((k * 5 + row * 3) % 7 === 0) continue;
+      const up = (k & 1) === 0, h = (k * 11 + row * 7) % 9 === 0 ? 0.05 : 0.026;
+      const [y0, y1] = up ? [y, y + h] : [y + h, y];
+      out.push([[x, y0], [x + 0.028, y1], [x + 0.028, y1 + t], [x, y0 + t]]);
+    }
+    return out;
+  },
 };
 
 /** The sword in a style: same blade outline, new colours, guard and blade print. The model's sword is a handle,
@@ -228,15 +278,18 @@ function dressSword(shapes: Shape[], st: SwordStyle): Shape[] {
 }
 
 const dressed = new WeakMap<Piece, Map<string, Shape[]>>();
-/** A piece's shapes for a look (cached). The rank belt is extra paper under the coat. Nothing changes the paper outline except the sword's guard. */
+/** A piece's shapes for a look (cached). The rank belt is extra paper under the coat. Nothing changes the paper outline except the sword's guard and a hat. */
 export function dressPiece(piece: Piece, look: Look): Shape[] {
-  const belt = piece.name === 'torso' ? look.belt : null, key = `${look.outfit ?? 'waves'}|${look.sword ?? 'katana'}|${belt ?? ''}`;
+  const belt = piece.name === 'torso' ? look.belt : null, hat = piece.name === 'head' ? look.hat ?? '' : '';
+  const key = `${look.outfit ?? 'waves'}|${look.sword ?? 'katana'}|${belt ?? ''}|${hat}|${look.taped ? 't' : ''}`;
   let m = dressed.get(piece);
   if (!m) { m = new Map(); dressed.set(piece, m); }
   let out = m.get(key);
   if (!out) {
     out = piece.name === 'sword' ? dressSword(piece.shapes, byId(SWORDS, look.sword ?? '') ?? SWORDS[0]) : dressOutfit(piece.shapes, look.outfit ?? 'waves');
     if (belt) out = [...out, ...beltShapes(belt)];
+    if (hat) out = [...out, ...hatShapes(hat)];
+    if (look.taped) out = [...out, ...tapeShapes(piece.name)];
     out.sort((a, b) => a.z - b.z);
     m.set(key, out);
   }

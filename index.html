@@ -67,10 +67,13 @@
         <div data-screen="main" class="stack">
           <button class="mbtn red" id="bRanked" type="button">Ranked<small id="rankLine">Rated fights, paper-grade divisions</small></button>
           <button class="mbtn" id="bFriendMenu" type="button">Fight a friend<small>A room with an invite link, or a tournament</small></button>
+          <button class="mbtn" id="bStory" type="button">Story<small id="storyLine">Someone took the last page</small></button>
           <button class="mbtn" id="bEndless" type="button">Endless<small id="bestRun">How many bots can you cut?</small></button>
           <button class="mbtn" id="bDefence" type="button">Dojo Defense<small>Cut them down, then run for their cover</small></button>
-          <button class="mbtn" id="bPractice" type="button">Training<small>A still dummy, or a bot that fights back: easy, medium or hard</small></button>
-          <button class="mbtn" id="bTutorial" type="button">Tutorial<small>Learn every move, step by step (3 minutes)</small></button>
+          <div class="pair">
+            <button class="mbtn" id="bPractice" type="button">Training<small>A dummy or a bot</small></button>
+            <button class="mbtn" id="bTutorial" type="button">Tutorial<small>Learn every move</small></button>
+          </div>
           <div class="row2">
             <button class="hbtn" id="bFighter" type="button">Your fighter</button>
             <button class="hbtn" id="bHowTo" type="button">How to play</button>
@@ -104,6 +107,22 @@
           </div>
           <p class="fnote">Looks never change the fight: every sword has the same reach. Online, your rival sees your name and look. One fighter always wears a dark robe and the other a light one, so if you both pick the same, player 2's robe flips.</p>
           <button class="mbtn" id="bFighterDone" type="button">Done</button>
+        </div>
+
+        <div data-screen="story" class="stack story" hidden>
+          <div class="fhead"><p class="big">Story</p><div class="chips" data-choices aria-label="Play as">
+            <button class="pchip" type="button" data-hero="kami">Play as Kami</button><button class="pchip" type="button" data-hero="sumi">Play as Sumi</button></div></div>
+          <p class="hand" id="storyIntro"></p>
+          <div class="stack" id="storyFights"></div>
+          <button class="hbtn" id="bStoryBack" type="button">Back</button>
+        </div>
+
+        <div data-screen="storypage" class="stack story" hidden>
+          <p class="big" id="pageTitle"></p>
+          <div class="hand" id="pageLines"></div>
+          <p id="pageTip"></p>
+          <button class="mbtn red" id="bPageGo" type="button"></button>
+          <button class="hbtn" id="bPageBack" type="button">All pages</button>
         </div>
 
         <div data-screen="training" class="stack" hidden>

@@ -34,5 +34,7 @@ Started early, 2026-11-02: Kami and Sumi are flat cut-out puppets made in Blende
 ## Milestone 4: Solo
 The computer fighter only, with the same move set as players and no differences or specials (Endless mode already has levelled bots, 2026-11-01). In the game since 2026-12-18: Endless from bot 11, and Training on Hard. Kami and Sumi keep exactly equal move sets (Marz, 2026-12-16).
 
+**The story (since 2026-12-28, Marz):** a campaign across the notebook with named rivals. First the trial: Nori, Hasami and the last page. If it plays well: chapter 2, Ruled Courtyard (Ura, who fakes, then a chase with Dojo Defense's rules), and chapter 3, Legal Pad Grove (an ambush, then Keshi, who parries). The stage overhaul runs alongside; Marz picks from pictures first.
+
 ## Milestone 5: The full notebook
 Menus, more spreads and blades.
