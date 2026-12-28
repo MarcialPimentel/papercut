@@ -18,9 +18,11 @@ import { engine } from './audio/engine';
 import { music, PAGE_TRACKS, type MusicMode, type Tension, type TrackKey } from './audio/music';
 import { sfx } from './audio/sounds';
 import { View } from './render/view';
-import { LOOKS } from './render/common';
+import { LOOKS, type Look } from './render/common';
 import { DEFAULT_PICK, SUMI_PICK, decodePick, encodePick, lookOf, pairPicks, randomPick, type Pick } from './render/looks';
 import { FighterScreen, myPick } from './fighter-screen';
+import { FIGHTS, StoryMatch, loadStory, rivalPick, saveStory, type Hero } from './story/story';
+import { HERO_NAMES, INTRO, PAGES_TEXT, rivalName, tell } from './story/text';
 import { myName, saveName } from './name';
 import { loadDisplay, saveDisplay, skipFrame } from './settings';
 import { applyColourHelp, applyTextSize, colourHelp, loadColourHelp, setColourHelp, type TextSize } from './readability';
@@ -78,6 +80,7 @@ type Mode =
   | { kind: 'menu'; s: State }
   | { kind: 'practice'; s: State; dummy: Bot; endless: boolean; defence: boolean; tally: Tally; seed: number; inputs: RunInputs }
   | { kind: 'tutorial'; s: State; tut: Tutorial }
+  | { kind: 'story'; s: State; story: StoryMatch; saved: boolean } // saved: this win is already in the save
   | { kind: 'online'; lock: Rollback; code: string; sink: RollbackSink }
   | { kind: 'watch'; spec: Spectator; code: string; names: [string, string] } // watching a tournament fight
   | { kind: 'replay'; rp: ReplayPlayer; names: [string, string]; paused: boolean; speed: number }; // a saved online fight
@@ -116,7 +119,7 @@ const dressOnline = (looks?: [string, string]) => dress(decodePick(looks?.[0], D
 const myLook = () => encodePick(myPick());
 
 // ---------- menus ----------
-type Screen = 'main' | 'friend' | 'defence' | 'training' | 'fighter' | 'howto' | 'board' | 'replays' | 'settings' | 'controls' | 'setup' | 'host' | 'tlobby' | 'bracket' | 'search' | 'join' | 'error' | 'welcome' | 'tutdone';
+type Screen = 'main' | 'friend' | 'defence' | 'training' | 'story' | 'storypage' | 'fighter' | 'howto' | 'board' | 'replays' | 'settings' | 'controls' | 'setup' | 'host' | 'tlobby' | 'bracket' | 'search' | 'join' | 'error' | 'welcome' | 'tutdone';
 let screen: Screen | null = null;
 function showMenu(to: Screen, opts: { code?: string; msg?: string } = {}) {
   if (screen === 'controls' && to !== 'controls') bindScreen.cancel();
@@ -168,6 +171,7 @@ function activityOf(m: Mode): PlayMode | null {
   switch (m.kind) {
     case 'menu': return null;
     case 'tutorial': return 'tutorial';
+    case 'story': return 'story';
     case 'practice': return m.endless ? 'endless' : m.defence ? 'dojo_solo' : 'training';
     case 'online': return tourney ? 'tournament' : hud.ranks ? 'ranked' : m.lock.state.cfg.defence ? 'dojo_room' : onlineAsk;
     case 'watch': return 'watching';
@@ -183,6 +187,7 @@ const who = () => ({
 function howEnded(to: Screen, msg = ''): How {
   if (to === 'tutdone') return 'done';
   if (to === 'error') return /rival left/i.test(msg) ? 'rival_left' : /connection/i.test(msg) ? 'disconnect' : 'error';
+  if (mode.kind === 'story') return mode.story.result ? 'done' : 'left';
   return mode.kind !== 'menu' && stateOf(mode).phase === 'over' ? 'done' : 'left';
 }
 modeLog.netNote = () => mode.kind === 'online'
@@ -194,7 +199,7 @@ function toMenu(to: Screen = 'main', opts: { msg?: string } = {}) {
   if (mode.kind === 'tutorial') reportTutorial(mode.tut);
   tuner.toggle(false); resetTuning();
   if (mode.kind === 'online' || tourney) net.send({ t: 'cancel' });
-  tourney = null; hud.tourney = false; hud.replay = false; $('#replayBar').hidden = true; hud.names = null; hud.ranks = null; hud.rankNote = ''; hud.tutorial = false; showTut(null);
+  tourney = null; hud.tourney = false; hud.replay = false; $('#replayBar').hidden = true; hud.names = null; hud.ranks = null; hud.rankNote = ''; hud.tutorial = false; hud.story = null; view.lastRival = 0; showTut(null);
   controls.active = false; controls.clear();
   controls.lockWanted = false; controls.unlock();
   mode = { kind: 'menu', s: menuState() };
@@ -350,6 +355,57 @@ function startPractice(endless = false, defence = false) {
   hud.setRules(cfg); hud.best = loadBest();
   begin();
   hud.you = null; hud.online = false; hud.setNames(); view.you = 0;
+}
+
+// ---------- the story ----------
+const heroPick = (): Pick => ({ ...myPick(), fighter: loadStory().hero });
+/** Your look and a rival's. On the last page the first two are back, held together with tape. */
+function storyLooks(n: number, rival = 0): [Look, Look] {
+  const { hero } = loadStory(), who = FIGHTS[n].rivals[rival], [a, b] = pairPicks(heroPick(), rivalPick(who, hero));
+  return [lookOf(a, 'You', myBelt()), lookOf(b, rivalName(who, hero), null, FIGHTS[n].cfg.gauntlet && who !== 'partner')];
+}
+/** The list of pages: who you play as, and the fights so far. */
+function showStory() {
+  const { hero, beaten } = loadStory();
+  $('#storyIntro').textContent = tell(INTRO, hero);
+  for (const b of document.querySelectorAll<HTMLElement>('[data-hero]')) b.setAttribute('aria-pressed', String(b.dataset.hero === hero));
+  $('#storyFights').innerHTML = FIGHTS.map((_, i) => {
+    const t = PAGES_TEXT[i];
+    return `<button class="mbtn${i === beaten ? ' red' : ''}" data-fight="${i}" type="button"${i > beaten ? ' disabled' : ''}>${i + 1}. ${t.title}<small>${i < beaten ? `Won: ${tell(t.reward, hero)}` : i === beaten ? t.place : 'Win the page before it first'}</small></button>`;
+  }).join('');
+}
+/** One fight's page: what its rival writes before it, or after you've won or lost. */
+function showPage(n: number, when: 'before' | 'won' | 'lost', firstWin = false) {
+  const { hero } = loadStory(), t = PAGES_TEXT[n], more = when === 'won' && n + 1 < FIGHTS.length;
+  view.setLooks(storyLooks(n, when === 'before' ? 0 : FIGHTS[n].rivals.length - 1));
+  if (mode.kind === 'menu') { mode.s.page = FIGHTS[n].page; view.reset(mode.s); }
+  $('#pageTitle').textContent = when === 'won' ? `${t.title}: won` : t.title;
+  $('#pageLines').innerHTML = (when === 'before' ? t.before : when === 'won' ? t.after : [t.lost]).map((l) => `<p>${esc(tell(l, hero))}</p>`).join('');
+  $('#pageTip').textContent = when === 'won' ? (firstWin ? `Yours to wear: ${tell(t.reward, hero)}. Find them in Your fighter.` : '') : t.tip;
+  $('#pageTip').hidden = !$('#pageTip').textContent;
+  $('#bPageGo').textContent = when === 'before' ? 'Fight' : when === 'lost' ? 'Try again' : more ? 'Turn the page' : 'Close the notebook';
+  $('#bPageGo').onclick = () => (when !== 'won' ? startStory(n) : more ? showPage(n + 1, 'before') : toMenu());
+  showMenu('storypage');
+}
+function startStory(n: number) {
+  wakeAudio(); resetTuning();
+  const story = new StoryMatch(n), { hero } = loadStory(), names = story.fight.rivals.map((r) => rivalName(r, hero));
+  mode = { kind: 'story', s: story.s, story, saved: false };
+  view.setLooks(storyLooks(n));
+  view.spawnLook = story.fight.cfg.gauntlet ? () => storyLooks(n, story.facing)[1] : null;
+  view.lastRival = story.fight.cfg.gauntlet ? names.length : 0;
+  hud.setRules(story.fight.cfg); hud.story = names; hud.names = [HERO_NAMES[hero], names[0]];
+  begin();
+  hud.you = 0; hud.online = false; hud.setNames(); view.you = 0;
+}
+/** The ending has played: back to the notebook, to the page's last words. */
+function endStory(story: StoryMatch, firstWin = false) { const r = story.result!; toMenu('storypage'); showPage(story.n, r, firstWin); }
+/** The fight is decided: keep the win at once, so closing the game during the ending can't lose it. */
+function storyWon(n: number) {
+  const save = loadStory();
+  if (n < save.beaten) return false;
+  saveStory({ ...save, beaten: n + 1 });
+  return true;
 }
 
 // ---------- the tutorial ----------
@@ -614,6 +670,11 @@ $('#bWelcomeSkip').addEventListener('click', () => showMenu('main'));
 $('#bTutPractice').addEventListener('click', () => startTraining('dummy'));
 $('#bTutEndless').addEventListener('click', () => startPractice(true));
 $('#bTutMenu').addEventListener('click', () => showMenu('main'));
+$('#bStory').addEventListener('click', () => { showStory(); showMenu('story'); });
+$('#bStoryBack').addEventListener('click', () => showMenu('main'));
+$('#bPageBack').addEventListener('click', () => { toMenu('story'); showStory(); });
+$('#storyFights').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-fight]'); if (b) showPage(Number(b.dataset.fight), 'before'); });
+for (const b of document.querySelectorAll<HTMLElement>('[data-hero]')) b.addEventListener('click', () => { saveStory({ ...loadStory(), hero: b.dataset.hero as Hero }); showStory(); });
 $('#bEndless').addEventListener('click', () => startPractice(true));
 $('#bDefence').addEventListener('click', () => showMenu('defence'));
 $('#bFriendMenu').addEventListener('click', () => showMenu('friend'));
@@ -647,7 +708,7 @@ controls.onNav = (n) => {
     navigate(n, $('#menu'), () => {
       // B on the bracket never leaves the tournament: it goes back to the fight being watched, or does nothing.
       if (screen === 'bracket') { if (mode.kind === 'watch') hideMenu(); return; }
-      const back = [...document.querySelectorAll<HTMLElement>('#menu [data-cancel], #bDefBack, #bFriendBack, #bHowToBack, #bindBack, #bFighterDone, #bBoardBack, #bReplaysBack, #settingsForm [type=submit], #bWelcomeSkip, #bTutMenu')].find((b) => !b.closest('[hidden]'));
+      const back = [...document.querySelectorAll<HTMLElement>('#menu [data-cancel], #bDefBack, #bFriendBack, #bStoryBack, #bPageBack, #bHowToBack, #bindBack, #bFighterDone, #bBoardBack, #bReplaysBack, #settingsForm [type=submit], #bWelcomeSkip, #bTutMenu')].find((b) => !b.closest('[hidden]'));
       back?.click();
     });
     return;
@@ -830,13 +891,20 @@ function command(c: Command) {
   if (c === 'menu' && mode.kind === 'watch') { if (screen === 'bracket') hideMenu(); else { showMenu('bracket'); renderBracket(); } return; }
   if (c === 'menu' && mode.kind === 'replay') { toMenu('replays'); return; }
   if (mode.kind === 'replay') { if (c === 'restart') replayCmd('restart'); return; }
-  if (c === 'menu') { if (mode.kind !== 'menu') toMenu(); else if (screen === 'friend' || screen === 'defence' || screen === 'training' || screen === 'replays' || screen === 'howto' || screen === 'settings' || screen === 'controls' || screen === 'fighter' || screen === 'welcome' || screen === 'tutdone' || screen === 'board') showMenu('main'); return; }
+  if (c === 'menu' && (mode.kind === 'story' || screen === 'storypage')) { toMenu('story'); showStory(); return; }
+  if (c === 'menu') { if (mode.kind !== 'menu') toMenu(); else if (screen === 'story' || screen === 'friend' || screen === 'defence' || screen === 'training' || screen === 'replays' || screen === 'howto' || screen === 'settings' || screen === 'controls' || screen === 'fighter' || screen === 'welcome' || screen === 'tutdone' || screen === 'board') showMenu('main'); return; }
   if (mode.kind === 'tutorial') {
     if (c === 'skip') mode.tut.skip();
     if (c === 'restart') { mode.s = freshFight(); view.reset(mode.s); }
     return;
   }
   if (c === 'skip') return;
+  if (mode.kind === 'story') {
+    // Start this fight again; once it's won, there's nothing to restart: go on.
+    if (mode.story.result === 'won') endStory(mode.story, mode.saved);
+    else { mode.story.restart(); mode.s = mode.story.s; view.setLooks(storyLooks(mode.story.n)); view.reset(mode.s); controls.lockWanted = true; controls.lock(); }
+    return;
+  }
   if (mode.kind === 'practice') {
     if (c === 'restart' || mode.s.phase === 'over') {
       mode.s = newMatch(mode.s.cfg); mode.tally = new Tally(); mode.inputs = new RunInputs(); hud.placeNote = '';
@@ -921,7 +989,7 @@ function musicFor(m: Mode, s: State): [MusicMode, Tension, TrackKey, number] {
   if (s.phase === 'over') return s.phaseT > 240 ? ['menu', 0, 'cover', 1] : ['off', 0, track, level];
   if (s.phase !== 'fight') return ['off', 0, track, level];
   const final = !!tourney?.bracket && !!tourney.fight && tourney.fight[0] === tourney.bracket.rounds.length - 1;
-  const deciding = s.cfg.wins > 0 && s.f.every((f) => f.wins === s.cfg.wins - 1);
+  const deciding = m.kind === 'story' && s.cfg.gauntlet ? m.story.facing === m.story.fight.rivals.length - 1 : s.cfg.wins > 0 && s.f.every((f) => f.wins === s.cfg.wins - 1);
   const close = s.f.some((f) => f.hp <= s.cfg.maxHp * 0.3) || (s.cfg.roundSecs > 0 && s.clock <= 10 * 60);
   return ['fight', final || deciding || close ? 1 : 0, track, level];
 }
@@ -934,6 +1002,7 @@ function showPresence(m: Mode, s: State) {
   const [token, vars]: [string, Record<string, string>] =
     m.kind === 'menu' ? [tourney ? '#Tournament' : '#Menu', {}]
     : m.kind === 'tutorial' ? ['#Tutorial', {}]
+    : m.kind === 'story' ? ['#Practice', {}]
     : m.kind === 'practice' ? (m.endless ? ['#Endless', { level: String(botLevel(s.f[0].wins)) }] : ['#Practice', {}])
     : m.kind === 'watch' ? ['#Watching', {}]
     : m.kind === 'replay' ? ['#Menu', {}]
@@ -983,6 +1052,16 @@ function frame(now: number) {
       if (m.tut.resetDue(m.s)) { m.s = freshFight(); view.reset(m.s); }
       acc -= STEP;
     }
+  } else if (m.kind === 'story') {
+    acc += real;
+    while (acc >= STEP && !m.story.finished) {
+      const ev = m.story.tick(controls.sample(view.waistY(m.s, 0), m.s.f[0].facing));
+      unlock(fromEvents(m.s, ev, 0, false));
+      view.onStep(m.s, ev);
+      acc -= STEP;
+    }
+    if (m.story.result === 'won' && storyWon(m.story.n)) m.saved = true;
+    if (m.story.finished) { endStory(m.story, m.saved); return; }
   } else if (m.kind === 'online') {
     const lock = m.lock;
     acc += real;
@@ -1029,7 +1108,7 @@ function frame(now: number) {
   const s = stateOf(m);
   // Play stats: the mode on screen, fights finished and won, and the frame rate.
   const fighting = m.kind === 'practice' || m.kind === 'tutorial' || m.kind === 'online';
-  modeLog.frame(activityOf(m), real, fighting ? { over: s.phase === 'over', won: s.phase === 'over' && s.roundWinner === seat } : null, who());
+  modeLog.frame(activityOf(m), real, m.kind === 'story' ? { over: !!m.story.result, won: m.story.result === 'won' } : fighting ? { over: s.phase === 'over', won: s.phase === 'over' && s.roundWinner === seat } : null, who());
   if (m.kind !== 'menu') {
     hud.update(s, m.kind === 'online' ? seat : m.kind === 'watch' || m.kind === 'replay' ? null : 0);
     // Hold the mouse while fighting; let it go when the match is over so Rematch and Leave can be clicked.
@@ -1044,6 +1123,7 @@ function frame(now: number) {
 
   let status = '';
   if (m.kind === 'tutorial') status = `Tutorial · ${menuHint()}`;
+  else if (m.kind === 'story') status = `Story · ${PAGES_TEXT[m.story.n].title} · ${menuHint()}`;
   else if (m.kind === 'practice') {
     const tune = keysFor(controls, 'tune')[0], boxes = keysFor(controls, 'hitboxes')[0];
     status = m.endless ? `Endless · level ${botLevel(m.s.f[0].wins)} · ${menuHint()}`

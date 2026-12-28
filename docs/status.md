@@ -4,7 +4,7 @@ _Where the game stands. Short on purpose (studio standard 5). Decisions live in 
 
 ## Milestone
 
-Papercut is an online paper sword-duel game played at papercut.marz.gg, with Ranked, friend duels and tournaments, Endless, Dojo Defense, Training and a guided tutorial; a Windows and Linux desktop app with Steamworks is built on every PR. It goes to Steam first. The roadmap still names Milestone 1, "Feel test", as current ([roadmap.md](roadmap.md)); its "done when" (Marz signs off the feel and the tuned numbers become defaults) is not recorded as met. Milestone 4 is the computer fighter only (no differences or specials). It is built and measured in the sim (`src/cpu/`, report in [balance/baseline.md](balance/baseline.md)) and players meet it in Endless from bot 11 and in Training on Hard (Marz, 12/18).
+Papercut is an online paper sword-duel game played at papercut.marz.gg, with Ranked, friend duels and tournaments, Endless, Dojo Defense, Training and a guided tutorial; a Windows and Linux desktop app with Steamworks is built on every PR. It goes to Steam first. The roadmap still names Milestone 1, "Feel test", as current ([roadmap.md](roadmap.md)); its "done when" (Marz signs off the feel and the tuned numbers become defaults) is not recorded as met. Milestone 4 is the computer fighter only (no differences or specials). It is built and measured in the sim (`src/cpu/`, report in [balance/baseline.md](balance/baseline.md)) and players meet it in Endless from bot 11 and in Training on Hard (Marz, 12/18). Since 12/28 Milestone 4 also has a story campaign (Marz); a three-fight trial comes first.
 
 ## Steam checklist
 
@@ -25,14 +25,14 @@ Scored with `/steam-checker` on 2026-12-15 against main `e57badd` (#91). Overall
 
 | Store side | State | Blocker |
 |---|---|---|
-| Store text | Drafted and approved 2026-11-02 in `art/store/store-copy.md`; 20 tags | Its own note says to add Ranked, leaderboards, controller and Steam Deck once shipped; they have shipped and the copy doesn't list them. Store page prep is on hold until Marz says go. |
-| Capsules and library art | All sizes in `art/store/capsules/`, `library/`, `logo/`; re-rendered from model v5 in #91 | Store page prep on hold until Marz says go. |
-| Screenshots | 8 in `art/store/screenshots/` | Rendered from model v3 (#56); need a re-render (`npm run store:shots`) before upload. |
-| Trailers | Highlights cut re-rendered in #91; 34 s play trailer from #56 | The play trailer shows model v3. Trailer prep on hold until Marz says go. |
-| Packaged build | Windows zip and Linux tar.gz built on every push and PR (`.github/workflows/desktop.yml`); green on `e57badd` | Never installed from Steam: there is no Papercut app yet. |
-| Steamworks app, achievements and cloud | Achievements (13), cloud, overlay and rich presence coded against test app 480 | Valve ID re-verification not done until about 2027-01-17; then the app ID, achievement setup with 256 px icons, cloud quota and rich presence upload (`docs/steam.md` part 2). |
+| Store text | On the hidden page (2026-12-28); draft in `art/store/store-copy.md`; 20 tags | None. |
+| Capsules and library art | All sizes in `art/store/capsules/`, `library/`, `logo/`; not uploaded | The logo is too small on the header and main capsules; Marz asked about new ones. |
+| Screenshots | Five new ones on the hidden page as a draft (2026-12-28) | Cleared by the Studio Head as proxy; Marz hasn't looked yet. |
+| Trailers | Highlights cut re-rendered in #91; 34 s play trailer from #56 | The play trailer shows model v3. On hold until the story and stages settle and a controller test is done. |
+| Packaged build | Windows zip and Linux tar.gz built on every push and PR (`.github/workflows/desktop.yml`) | Never installed from Steam. |
+| Steamworks app, achievements and cloud | The app exists and is hidden; nothing submitted for review (2026-12-28). Basic info, descriptions, tags, content survey, and the app and shortcut icons are done. Achievements (13), cloud, overlay and rich presence are coded against test app 480 | Put the real app ID in `desktop/steam.cjs`; then achievement setup with 256 px icons, cloud quota and rich presence upload (`docs/steam.md` part 2). A controller test, for the store's controller answers. |
 | Price | Not set | Marz's call. |
-| Release date | Not set | Marz's call. |
+| Release date | Not set (April 27 is proposed; Marz hasn't said yes) | Marz's call. |
 
 ## Waivers
 

@@ -163,7 +163,7 @@ const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : 'â€
 const one = (x: number) => (Math.round(x * 10) / 10).toString();
 const MODE_NAMES: Record<PlayMode, string> = {
   ranked: 'Ranked', quick: 'Quick match', room: 'Friend room', tournament: 'Tournament', dojo_room: 'Dojo Defense (room)',
-  endless: 'Endless', dojo_solo: 'Dojo Defense (solo)', training: 'Training', tutorial: 'Tutorial', watching: 'Watching a tournament', replay: 'Replays',
+  endless: 'Endless', story: 'Story', dojo_solo: 'Dojo Defense (solo)', training: 'Training', tutorial: 'Tutorial', watching: 'Watching a tournament', replay: 'Replays',
 };
 const PLATFORM_NAMES: Record<string, string> = { web: 'Browser', desktop: 'Desktop app', deck: 'Steam Deck' };
 const when = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';

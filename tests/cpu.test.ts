@@ -133,12 +133,12 @@ describe('computer fighter', () => {
     expect(checked).toBe(3);
   });
 
-  it('stays out of the online fight: src/sim is untouched, and only Endless, Training and the server re-play use it', () => {
+  it('stays out of the online fight: src/sim is untouched, and only Endless, Training, the story and the server re-play use it', () => {
     // The fight version on main before the computer fighter came in. A PR that changes src/sim on purpose
     // updates this number, knowing older desktop apps can no longer play it online.
     expect(fightVersion(fileURLToPath(new URL('src/sim', root)))).toBe('969f1e7c');
     const users = [...files('src'), ...files('server')].filter((f) => !f.startsWith('src/cpu/') && /from '[^']*cpu\//.test(read(f)));
-    expect(users.sort()).toEqual(['server/endless.ts', 'src/main.ts', 'src/training-bots.ts']);
+    expect(users.sort()).toEqual(['server/endless.ts', 'src/main.ts', 'src/story/story.ts', 'src/training-bots.ts']);
     // Nothing that runs an online fight may reach it.
     for (const f of ['server/referee.ts', 'server/lobby.ts', ...files('src/net'), ...files('src/sim')]) expect(read(f), f).not.toMatch(/from '[^']*cpu\//);
     // The server image copies only the folders it needs; without this one it can't start.

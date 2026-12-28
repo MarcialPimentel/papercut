@@ -4,12 +4,13 @@
 
 import * as THREE from 'three';
 import { FighterView } from './render/fighter';
-import { COLOUR_SETS, DEFAULT_PICK, FIGHTERS, OUTFITS, SWORDS, decodePick, encodePick, lookOf, type Pick } from './render/looks';
+import { COLOUR_SETS, DEFAULT_PICK, FIGHTERS, HATS, OUTFITS, SWORDS, decodePick, encodePick, lookOf, type Pick } from './render/looks';
 import type { PaperPhysics } from './render/physics';
 import { newMatch } from './sim/sim';
 import { myName, saveName } from './name';
 import { cleanName, type Belt } from './net/protocol';
 import { store } from './store';
+import { REWARDS, unlocked } from './story/story';
 
 const KEY = 'papercut.look';
 /** Your saved look (the default Kami look if none, or if storage is blocked). */
@@ -22,6 +23,9 @@ const PAPERS = [['graph', 'Graph'], ['ruled', 'Ruled'], ['legal', 'Legal pad'], 
 const BELT_NAMES: Record<Belt, string> = {
   placing: 'Unplaced', tissue: 'Tissue belt', newsprint: 'Newsprint belt', cardstock: 'Cardstock belt', washi: 'Washi belt', gold: 'Gold Leaf belt',
 };
+
+/** Who to beat for a story reward, as the locked button says it. */
+const REWARD_FROM = { nori: 'Nori', hasami: 'Hasami', partner: 'the last page' };
 
 export class FighterScreen {
   private renderer: THREE.WebGLRenderer | null = null;
@@ -73,6 +77,7 @@ export class FighterScreen {
   private dress() { this.fighter.setLook(lookOf(this.pick, 'You', this.belt)); this.beltTag.textContent = this.belt ? BELT_NAMES[this.belt] : ''; }
 
   open() {
+    this.pick = myPick();
     if (!this.renderer) {
       this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
       this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -105,15 +110,18 @@ export class FighterScreen {
 
   private render() {
     const p = this.pick;
-    const chip = (k: string, v: string, label: string, on: boolean, swatch = '') =>
-      `<button class="pchip" type="button" id="fp-${k}-${v}" data-k="${k}" data-v="${v}" aria-pressed="${on}">${swatch ? `<i style="background:${swatch}"></i>` : ''}${label}</button>`;
+    const chip = (k: string, v: string, label: string, on: boolean, swatch = '', locked = false) =>
+      `<button class="pchip" type="button" id="fp-${k}-${v}" data-k="${k}" data-v="${v}" aria-pressed="${on}"${locked ? ' disabled' : ''}>${swatch ? `<i style="background:${swatch}"></i>` : ''}${label}</button>`;
+    // A story reward stays greyed out, saying who to beat for it, until it's yours.
+    const won = (k: string, x: { id: string; name: string }, on: boolean) => unlocked(x.id) ? chip(k, x.id, x.name, on) : chip(k, x.id, `${x.name}: beat ${REWARD_FROM[REWARDS[x.id]]}`, on, '', true);
     const row = (title: string, body: string) => `<div class="frow"><b>${title}</b><div class="chips" data-choices>${body}</div></div>`;
     // Kami or Sumi, at the top next to the title: which fighter's own paper pieces you wear.
     this.who.innerHTML = FIGHTERS.map((f) => chip('fighter', f.id, f.name, p.fighter === f.id)).join('');
     this.picks.innerHTML =
       row('Colours', COLOUR_SETS.map((c) => chip('set', c.id, c.name, p.set === c.id, c.robe)).join('')) +
       row('Robe', chip('light', '0', 'Dark', !p.light) + chip('light', '1', 'Light', p.light)) +
-      row('Outfit', OUTFITS.map((o) => chip('outfit', o.id, o.name, p.outfit === o.id)).join('')) +
+      row('Outfit', OUTFITS.map((o) => won('outfit', o, p.outfit === o.id)).join('')) +
+      row('Hat', HATS.map((h) => won('hat', h, p.hat === h.id)).join('')) +
       row('Sword', SWORDS.map((s) => chip('sword', s.id, s.name, p.sword === s.id)).join('')) +
       row('Page', PAPERS.map(([id, name]) => chip('paper', id, name, this.paper === id)).join(''));
     this.canvas.parentElement!.dataset.paper = this.paper;
