@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { noMouseLock } from '../no-mouse-lock.mjs';
 import { playerId } from '../../server/ranked';
 import { divisionOf } from '../../server/rating';
 import { MemoryStore } from '../../server/store';
@@ -33,7 +34,7 @@ const pw = join(process.env.LOCALAPPDATA ?? '', 'ms-playwright');
 const executablePath = process.env.CHROME_PATH || (existsSync(pw) ? readdirSync(pw).filter((d) => d.startsWith('chromium_headless_shell-')).sort().reverse().map((d) => join(pw, d, 'chrome-headless-shell-win64/chrome-headless-shell.exe')).find(existsSync) : undefined);
 const browsers: Browser[] = [];
 const open = async (p: (typeof players)[number]): Promise<Page> => {
-  const br = await chromium.launch({ executablePath, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const br: Browser = noMouseLock(await chromium.launch({ executablePath, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }));
   browsers.push(br);
   const page = await br.newPage({ viewport: { width: 960, height: 600 } });
   page.on('pageerror', (e) => console.error('page error:', e.message));
