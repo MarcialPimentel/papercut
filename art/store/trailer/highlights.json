@@ -4,6 +4,9 @@
     "miss_punish", "card:title:2.5", "pokes", "stagger", "feint_bait", "exchange", "greedy", "jump_in", "anti_air",
     "jump_punish", "double_ko", "taunt", "endless", "card:match:1.25", "parry_riposte", "card:end:5"
   ],
+  "editVertical": [
+    "miss_punish", "card:title:1.25", "stagger", "feint_bait", "double_ko", "taunt", "card:match:1.25", "parry_riposte", "card:end:3.75"
+  ],
   "clips": [
     {
       "name": "miss_punish", "page": 2, "looks": ["sumi.d.waves.hamon", "indigo.l.waves.katana"],
