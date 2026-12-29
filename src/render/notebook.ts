@@ -23,6 +23,8 @@ export class Notebook {
   private pageR: THREE.Mesh;
   private popups: Scenery | null = null;
   private leaf: THREE.Group | null = null;
+  /** The underside of the turning leaf: one material for every turn, so its shader is compiled only once (see prepare). */
+  private under = new THREE.MeshLambertMaterial({ side: THREE.BackSide });
   private tex: Record<string, THREE.CanvasTexture>;
   private texCache = new Map<string, THREE.Texture>();
   private lambertCache = new Map<string, THREE.MeshLambertMaterial>();
@@ -208,7 +210,11 @@ export class Notebook {
   /** Build the pages not shown yet, one at a time, while the title screen is up. */
   prepare() {
     const p = PAGES.findIndex((_, i) => !this.built.has(i));
-    if (p >= 0) { this.scenery(p); setTimeout(() => this.prepare(), 100); }
+    if (p >= 0) { this.scenery(p); setTimeout(() => this.prepare(), 100); return; }
+    // The leaf's shader too, or the first page turn of a fight waits for it.
+    this.under.map = this.paperMat('graph').map;
+    const leaf = new THREE.Mesh(new THREE.PlaneGeometry(), this.under);
+    this.scene.add(leaf); this.renderer.compile(this.scene, new THREE.Camera()); this.scene.remove(leaf);
   }
 
   /** Dojo Defense's front cover by day, with a paper sun. */
@@ -279,7 +285,8 @@ export class Notebook {
       const geo = new THREE.PlaneGeometry(PW, PD); geo.rotateX(-Math.PI / 2); geo.translate((back ? -PW : PW) / 2, 0.02, PZ);
       this.leaf = new THREE.Group();
       const top = new THREE.Mesh(geo, this.paperMat(PAGES[from].key));
-      const under = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: this.paperMat(PAGES[to].key).map, side: THREE.BackSide }));
+      this.under.map = this.paperMat(PAGES[to].key).map;
+      const under = new THREE.Mesh(geo, this.under);
       top.castShadow = true; this.leaf.add(top, under); this.scene.add(this.leaf);
       this.setSpread(to, back ? 'left' : 'right');
     }

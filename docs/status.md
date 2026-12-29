@@ -31,6 +31,7 @@ Scored with `/steam-checker` on 2026-12-15 against main `e57badd` (#91). Overall
 | Trailers | Highlights cut re-rendered in #91; 34 s play trailer from #56 | The play trailer shows model v3. On hold until the story and stages settle and a controller test is done. |
 | Packaged build | Windows zip and Linux tar.gz built on every push and PR (`.github/workflows/desktop.yml`) | Never installed from Steam. |
 | Steamworks app, achievements and cloud | The app exists and is hidden; nothing submitted for review (2026-12-28). Basic info, descriptions, tags, content survey, and the app and shortcut icons are done. Achievements (13), cloud, overlay and rich presence are coded against test app 480 | Put the real app ID in `desktop/steam.cjs`; then achievement setup with 256 px icons, cloud quota and rich presence upload (`docs/steam.md` part 2). A controller test, for the store's controller answers. |
+| Music licence | The songs were made with Suno. Marz: "all the suno tracks were on a paid version" (relayed 2026-12-28) | A receipt check for the regular fight song (`fight.ogg`) before the game is sold. |
 | Price | Not set | Marz's call. |
 | Release date | Not set (April 27 is proposed; Marz hasn't said yes) | Marz's call. |
 
