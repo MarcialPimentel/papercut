@@ -1,6 +1,6 @@
 // Loads the samurai made in Blender (art/fighters/samurai.blend, exported to public/models/samurai.glb) and reads
 // it as flat paper. The file follows Marz's Blender model guide: 4 units tall, each paper piece its own flat object,
-// stacked in layers, under a rig of empties (root > torso > head, arm_L > hand_L, arm_R > hand_R > sword,
+// stacked in layers, under a rig of empties (root > torso > head, arm_L > fore_L > hand_L, arm_R > fore_R > hand_R > sword,
 // skirt_L and skirt_R). Every rig node becomes one piece the game turns on its pivot.
 // How to make or change the fighter: docs/blender-pipeline.md.
 
@@ -38,13 +38,13 @@ export function wornBy(p: Puppet, v: Variant): Puppet {
   return out;
 }
 
-export const PIECE_NAMES = ['skirt_R', 'skirt_L', 'arm_R', 'hand_R', 'sword', 'torso', 'head', 'arm_L', 'hand_L'] as const;
+export const PIECE_NAMES = ['skirt_R', 'skirt_L', 'arm_R', 'fore_R', 'hand_R', 'sword', 'torso', 'head', 'arm_L', 'fore_L', 'hand_L'] as const;
 export type PieceName = (typeof PIECE_NAMES)[number];
 const RIG = new Set<string>(['root', ...PIECE_NAMES]);
 
 /** The guide's model is 4 units tall; fighters stand about 2.1 m. */
 export const SCALE = 2.1 / 4;
-export const PUPPET_URL = '/models/samurai.glb';
+export const PUPPET_URL = '/models/samurai.glb?v6'; // the version, so a browser never pairs new code with an old saved rig
 
 function readPiece(node: THREE.Object3D, root: THREE.Object3D): Piece {
   const inv = node.matrixWorld.clone().invert(), v = new THREE.Vector3();

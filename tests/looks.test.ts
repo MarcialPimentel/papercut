@@ -157,7 +157,7 @@ describe('rule checks', () => {
 });
 
 describe("Kami's and Sumi's own pieces with every look (#37 + #38)", () => {
-  const arms = ['arm_L', 'arm_R'] as const;
+  const arms = ['fore_L', 'fore_R'] as const; // the printed sleeves hang on the forearms
   const prints = (p: Puppet, look: ReturnType<typeof lookOf>, side: string) =>
     arms.flatMap((a) => dressPiece(p[a], look)).filter((s) => !s.paper && s.obj.endsWith('sleeve_' + side));
 
@@ -193,7 +193,7 @@ describe("Kami's and Sumi's own pieces with every look (#37 + #38)", () => {
   it('cranes, checker and sheet music print on the coat and the sleeves of both fighters, inside the paper', () => {
     for (const v of ['kami', 'sumi'] as const) for (const outfit of ['cranes', 'checker', 'score'] as const) {
       const p = wornBy(puppet, v), look = lookOf({ ...DEFAULT_PICK, outfit }, 'x'), plain = lookOf({ ...DEFAULT_PICK, outfit: 'plain' }, 'x');
-      for (const n of ['torso', 'arm_L', 'arm_R'] as const) {
+      for (const n of ['torso', 'fore_L', 'fore_R'] as const) {
         const shapes = dressPiece(p[n], look);
         expect(shapes.length, `${v} ${outfit} ${n}`).toBeGreaterThan(dressPiece(p[n], plain).length);
         for (const s of shapes.filter((s) => !s.paper && /robe_|sleeve_/.test(s.obj))) {

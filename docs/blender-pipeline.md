@@ -30,11 +30,13 @@ _2026-11-02. For Blender 5.2. Built from Marz's "Japanese Swordfighter – Blend
 root (feet, X = 0)
   torso (waist)        hakama_back, hakama_mid, neck, apron, kimono (+ kimono_2..4), obi, obi_L/R, robe_L/R (the coat)
     head (neck)        face, kami_hair (Kami) or sumi_hair (Sumi)
-    arm_L (shoulder)   kami_sleeve_L, or Sumi's sumi_sleeve_L
-      hand_L           hand_L_paper (cream mitten)
-    arm_R (shoulder)   kami_sleeve_R / sumi_sleeve_R
-      hand_R           hand_R_paper
-        sword (guard)  sword_paper (handle, gold wrap, black guard, blade)
+    arm_L (shoulder)   upper_L (both fighters' upper sleeve)
+      fore_L (elbow)   kami_sleeve_L, or Sumi's sumi_sleeve_L
+        hand_L         hand_L_paper (cream mitten)
+    arm_R (shoulder)   upper_R
+      fore_R (elbow)   kami_sleeve_R / sumi_sleeve_R
+        hand_R         hand_R_paper
+          sword (guard) sword_paper (handle, gold wrap, black guard, blade)
   skirt_L (hip)        hakama_L, feet_L
   skirt_R (hip)        hakama_R, feet_R
 ```
@@ -47,7 +49,7 @@ root (feet, X = 0)
 3. Top right of the 3D view, click the second sphere icon (**Material Preview**) to see the colours.
 4. In the **Outliner**, open the **Samurai** collection and fold open `root` to see the rig above.
 
-Don't rename the empties (`root`, `torso`, `head`, `arm_L`, `hand_L`, `arm_R`, `hand_R`, `sword`, `skirt_L`, `skirt_R`): the game finds them by name. Paper pieces can have any name.
+Don't rename the empties (`root`, `torso`, `head`, `arm_L`, `fore_L`, `hand_L`, `arm_R`, `fore_R`, `hand_R`, `sword`, `skirt_L`, `skirt_R`): the game finds them by name. Paper pieces can have any name.
 
 ## 2. Change a piece's shape
 1. Click the piece in the Outliner (for example `sleeve_L`).
@@ -95,7 +97,7 @@ Both fighters share one rig and one set of pieces. A paper piece whose name star
 
 **Already in the file** (built by Claude from these steps on 2026-11-02, at Marz's request; the cord is a little thicker than in 7d: corners (0.64, 2.34), (0.915, 2.375), (0.935, 2.48), (0.605, 2.45), and the forearms a little wider). The steps stay here so you can see how each piece is made and change any corner. Marz's picks (the straw hat of the first draft was swapped for hair worn down at Marz's request):
 - **Kami** keeps the topknot and the wide hanging sleeves.
-- **Sumi** wears long hair down (no topknot), and sleeves tied back above the elbow with a cord, with bare forearms. **Changed 2026-11-04:** her sleeves now reach the wrist like Kami's (`build_from_trace.py` reshapes them; her crest and cord sit at the wrist, like Kami's wave cuffs) and the forearms are gone, so steps 7d and 7e below are history.
+- **Sumi** wears long hair down (no topknot), and sleeves tied back above the elbow with a cord, with bare forearms. **Changed 2026-11-04:** her sleeves now reach the wrist like Kami's (`build_from_trace.py` reshapes them; her crest and cord sit at the wrist, like Kami's wave cuffs) and the forearms are gone, so steps 7d and 7e below are history. **Changed 2026-12-28 (v6):** both fighters' sleeves are drawn by `art/fighters/elbows.py`, an upper and a lower piece per arm.
 
 **Stay inside the H box:** the game hits a box 0.9 m wide and 2.15 m tall. In Blender units that's X −0.86 to +0.86 and Z up to 4.10. Sumi's hair below stays inside it (the top of the head and X −0.47 at the back).
 
@@ -179,13 +181,13 @@ Repeat 7d and 7e for the right, starting from `kami_sleeve_R` and `hand_R_paper`
 ## What the game does with it
 - Reads every paper piece under each rig empty: its outline, prints, colours and layer. Pieces named `kami_...` or `sumi_...` are worn by that fighter only.
 - Draws a thick ink line round every paper piece and a thin cream rim round the whole figure; the sword gets its own.
-- Poses the rig with rigid rotations (key poses in code for now): the sleeves turn at the shoulders, the hands reach the sword's handle, the hakama halves swing at the hips, the torso leans, the head tilts. Poses snap like stop-motion.
+- Poses the rig with rigid rotations (key poses in code for now): the arms turn at the shoulders and bend at the elbows, the hands reach the sword's handle, the hakama halves swing at the hips, the torso leans, the head tilts. Poses snap like stop-motion.
 - Cuts red slashes into the paper on hits, and on a K.O. cuts every piece in two for the paper-physics halves.
 
 ## Rebuild from a drawing
 When the fighter should look like a new drawing, Claude can trace it instead of reshaping pieces by hand.
 1. Make the drawing: **front view only**, orthographic (body facing you, head in profile toward the right), flat colours (cream, indigo, black, gold), thick black ink lines between every paper piece, plain white background, about 1000 x 1500 px or bigger. Save it as `art/fighters/reference/kami_front.webp` (or tell Claude its name).
-2. Claude runs `art/fighters/trace_front.py` (it writes `reference/kami_front_trace.json`, the traced pieces in model units, 4.00 tall) and then `art/fighters/build_from_trace.py` on the model, which swaps the body pieces for the traced ones, refits the shoulders and neck, keeps the hands, sword and Sumi's own pieces (her long hair, and her sleeves, lengthened to the wrist), and exports `samurai.glb`.
+2. Claude runs `art/fighters/trace_front.py` (it writes `reference/kami_front_trace.json`, the traced pieces in model units, 4.00 tall) and then `art/fighters/build_from_trace.py` on the model, which swaps the body pieces for the traced ones, refits the shoulders and neck, keeps the hands, sword and Sumi's own pieces (her long hair, and her sleeves, lengthened to the wrist), and exports `samurai.glb`. Then it runs `art/fighters/elbows.py`, which puts the elbows and the current sleeves back (both sleeve shapes are lists at the top of that script).
 3. The arms keep their length, so the poses and the sword's reach in the fight stay the same; check with the hitbox view (**H**).
 
 The drawing's right side (toward the rival) becomes the `_L` pieces. Colour changes inside a piece without an ink line (the waves on the sleeve cuffs) become prints on it.
