@@ -28,10 +28,13 @@ const TORN = 0.014; // Colour help: the torn white paper edge round a red slash,
 const GAP = 0.02; // the paper stops this short of a K.O. cut, so a thin red edge shows
 const MAX_PILES = 5; // Endless: halves of the last 5 cut bots stay on the page
 const SWORD: PieceName = 'sword';
-const L2 = 0.14 * SCALE; // hand pivot (at the sleeve opening) to the middle of the fist
+export const FIST = 0.14 * SCALE; // hand pivot (at the sleeve opening) to the middle of the fist
 const HALF_Z = 0.25; // a falling half squashes its layers together, so it falls flat like paper
+// So does a standing fighter. The camera looks from the side, so a deep stack slides the ink sheet at the very back out
+// from behind the body, as a thick black edge on one side.
+const DEPTH = 0.25;
 // Where each hand holds the handle, back from the guard: the left hand by the guard, the right at the end.
-const GRIP_L = -0.15 * SCALE, GRIP_R = -0.45 * SCALE;
+export const GRIP_L = -0.15 * SCALE, GRIP_R = -0.45 * SCALE;
 
 // ---------- building flat pieces ----------
 const LIT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -108,14 +111,14 @@ const v2 = (p: THREE.Vector2): Pt => [p.x, p.y];
 const sub = (a: Pt, b: Pt): Pt => [a[0] - b[0], a[1] - b[1]];
 const vadd = (a: Pt, b: Pt): Pt => [a[0] + b[0], a[1] + b[1]];
 const rot = (a: number, v: Pt): Pt => { const c = Math.cos(a), s = Math.sin(a); return [c * v[0] - s * v[1], s * v[0] + c * v[1]]; };
-interface Arm { shoulder: Pt; l1: number; rest: number }
+interface Arm { shoulder: Pt; upper: number; upperRest: number; fore: number; foreRest: number }
 interface Dims { torso: Pt; head: Pt; skirtL: Pt; skirtR: Pt; armL: Arm; armR: Arm }
-function dimsOf(p: Puppet): Dims {
-  const arm = (a: PieceName, h: PieceName): Arm => {
-    const d = sub(v2(p[h].rest), v2(p[a].rest));
-    return { shoulder: v2(p[a].rest), l1: Math.hypot(d[0], d[1]), rest: Math.atan2(d[1], d[0]) };
+export function dimsOf(p: Puppet): Dims {
+  const arm = (a: PieceName, e: PieceName, h: PieceName): Arm => {
+    const u = sub(v2(p[e].rest), v2(p[a].rest)), f = sub(v2(p[h].rest), v2(p[e].rest));
+    return { shoulder: v2(p[a].rest), upper: Math.hypot(u[0], u[1]), upperRest: Math.atan2(u[1], u[0]), fore: Math.hypot(f[0], f[1]), foreRest: Math.atan2(f[1], f[0]) };
   };
-  return { torso: v2(p.torso.rest), head: v2(p.head.rest), skirtL: v2(p.skirt_L.rest), skirtR: v2(p.skirt_R.rest), armL: arm('arm_L', 'hand_L'), armR: arm('arm_R', 'hand_R') };
+  return { torso: v2(p.torso.rest), head: v2(p.head.rest), skirtL: v2(p.skirt_L.rest), skirtR: v2(p.skirt_R.rest), armL: arm('arm_L', 'fore_L', 'hand_L'), armR: arm('arm_R', 'fore_R', 'hand_R') };
 }
 interface Rig { root: THREE.Group; parts: Record<PieceName, THREE.Group> }
 
@@ -132,7 +135,7 @@ function ik(S: Pt, G: Pt, L1: number, L2: number) {
   return { up, E, lo: Math.atan2(G[1] - E[1], G[0] - E[0]) };
 }
 function setPart(p: THREE.Object3D, pos: Pt, r: number) { p.position.x = pos[0]; p.position.y = pos[1]; p.rotation.z = r; }
-function applyPose(pr: Record<PieceName, THREE.Group>, P: Pose, d: Dims) {
+export function applyPose(pr: Record<PieceName, THREE.Group>, P: Pose, d: Dims) {
   const drop = d.torso[1] * (1 - Math.cos(Math.max(P.spreadF, P.spreadB)));
   setPart(pr.skirt_L, [d.skirtL[0], d.skirtL[1] - drop], P.spreadF);
   setPart(pr.skirt_R, [d.skirtR[0], d.skirtR[1] - drop], -P.spreadB);
@@ -142,20 +145,21 @@ function applyPose(pr: Record<PieceName, THREE.Group>, P: Pose, d: Dims) {
   const H = P.hilt, a = P.sword;
   setPart(pr.sword, H, a);
   const front = d.armL.shoulder[0] >= d.armR.shoulder[0] ? 'arm_L' : 'arm_R';
-  for (const [arm, hand, A, grip] of [['arm_L', 'hand_L', d.armL, GRIP_L], ['arm_R', 'hand_R', d.armR, GRIP_R]] as const) {
+  for (const [arm, fore, hand, A, grip] of [['arm_L', 'fore_L', 'hand_L', d.armL, GRIP_L], ['arm_R', 'fore_R', 'hand_R', d.armR, GRIP_R]] as const) {
     const free = P.beckon && arm === front ? P.beckon : null;
-    const S = onTorso(A.shoulder), k = ik(S, free ? free.hand : vadd(H, rot(a, [grip, 0])), A.l1, L2);
-    setPart(pr[arm], S, k.up - A.rest);
-    setPart(pr[hand], k.E, k.lo + Math.PI / 2 + (free ? free.curl : 0)); // the hand hangs straight down in the rest pose
+    const S = onTorso(A.shoulder), k = ik(S, free ? free.hand : vadd(H, rot(a, [grip, 0])), A.upper, A.fore + FIST);
+    setPart(pr[arm], S, k.up - A.upperRest);
+    setPart(pr[fore], k.E, k.lo - A.foreRest);
+    setPart(pr[hand], vadd(k.E, [A.fore * Math.cos(k.lo), A.fore * Math.sin(k.lo)]), k.lo + Math.PI / 2 + (free ? free.curl : 0)); // the hand hangs straight down in the rest pose
   }
 }
-const POSE = {
+export const POSE = {
   guard: {
     high: { spreadF: 0.14, spreadB: 0.1, lean: -0.05, head: -0.04, hilt: [0.42, 1.25], sword: 42 * D },
     low: { spreadF: 0.16, spreadB: 0.12, lean: -0.08, head: -0.02, hilt: [0.44, 0.98], sword: -25 * D },
   },
   wind: {
-    high: { spreadF: 0.12, spreadB: 0.1, lean: 0.04, head: -0.06, hilt: [0.25, 1.95], sword: 62 * D },
+    high: { spreadF: 0.12, spreadB: 0.1, lean: 0.04, head: -0.06, hilt: [0.4, 1.95], sword: 62 * D },
     low: { spreadF: 0.16, spreadB: 0.14, lean: 0.06, head: 0.0, hilt: [-0.1, 0.95], sword: -150 * D },
   },
   // The cut itself (the active frames): the blade lies across the height it cuts (chest high or knee low), and its
@@ -318,7 +322,7 @@ export class FighterView {
     // The turn still passes through edge-on: past 90 degrees the cut-out shows mirrored.
     const mirror = this.yaw > Math.PI / 2;
     r.position.set(f.x, f.y, 0); r.rotation.y = mirror ? this.yaw - Math.PI : this.yaw;
-    r.scale.set(mirror ? -1 : 1, Math.max(0.001, fold), 1);
+    r.scale.set(mirror ? -1 : 1, Math.max(0.001, fold), DEPTH);
     applyPose(this.rig.parts, this.pose, this.dims);
   }
 
@@ -361,7 +365,7 @@ export class FighterView {
         const lp = wp.clone().applyMatrix4(M.clone().invert()), l = Math.hypot(lp.normal.x, lp.normal.y) || 1;
         const L: Line = { nx: (side * lp.normal.x) / l, ny: (side * lp.normal.y) / l, c: (-side * lp.constant) / l };
         const pg = pieceGeo(this.puppet[name], this.look, this.marks[name] ?? [], L);
-        const m = new THREE.Matrix4().makeScale(1, 1, HALF_Z).multiply(hinv).multiply(M);
+        const m = new THREE.Matrix4().makeScale(1, 1, HALF_Z / DEPTH).multiply(hinv).multiply(M);
         for (const g of [...pg.lit, ...pg.flat]) g.applyMatrix4(m);
         lit.push(...pg.lit); flat.push(...pg.flat);
       }

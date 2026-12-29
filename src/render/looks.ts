@@ -58,7 +58,7 @@ export const SWORDS: readonly SwordStyle[] = [
   { id: 'hamon', name: 'Hamon', note: 'Steel with an ink temper line, square guard', blade: '#EEF0F2', guard: '#18171C', handle: '#18171C', wrap: '#8A8794', guardShape: 'square', mark: 'hamon', markColor: '#9AA3AD' },
 ];
 
-/** The two fighters' own paper pieces (#37): Kami's topknot and wide sleeves, Sumi's long hair and tied-back
+/** The two fighters' own paper pieces (#37): Kami's topknot and wide sleeves, Sumi's long hair and slim tied
  *  sleeves. Drawn only: both have the same body and reach. */
 export const FIGHTERS = [
   { id: 'kami', name: 'Kami', note: 'Topknot and wide sleeves' },
@@ -196,7 +196,7 @@ const crane = (x: number, y: number, k: number, side: number) => CRANE.map((t) =
  *  print is always the other robe colour, and covers under a quarter of the coat, so a dark robe stays dark and a
  *  light one light (that is how you tell the fighters apart). side: 1 for the _L piece, -1 for the _R piece. */
 const MOTIFS: Partial<Record<string, (b: ReturnType<typeof bbox>, coat: boolean, side: number) => Pt[][]>> = {
-  cranes: (b, coat, side) => (coat ? [...crane(0.3 * side, -0.34, 0.3, side), ...crane(0.19 * side, -0.05, 0.17, side)] : crane((b.x0 + b.x1) / 2, -0.3, 0.27, side)),
+  cranes: (b, coat, side) => (coat ? [...crane(0.3 * side, -0.34, 0.3, side), ...crane(0.19 * side, -0.05, 0.17, side)] : crane((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 - 0.03, 0.24, side)),
   checker(b, coat) {
     const out: Pt[][] = [], c = 0.075;
     for (let r = 0; r < (coat ? 4 : 3); r++) for (let i = -9; i < 9; i++) if ((i + r) & 1) out.push(rect(i * c, b.y0 + r * c, i * c + c, b.y0 + r * c + c));
