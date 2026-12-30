@@ -1,5 +1,7 @@
 # Fighter mock-ups, 2026-12-30
 
+**Marz picked D2 ("i think D2 looks the coolest"). It shipped as model v7: `../build_v7.py`, `../shoot.mjs`.** `mock.js` was written against v6's drawing code (commit `bfb1f61`) and no longer runs on newer code.
+
 Options to replace the v6 fighters. Nothing here ships: `mock.js` only changes the fighters in the test browser.
 
 - `compare.jpg`: v6 and A to D in the fight view. `close-*.jpg`: arms, hands and sword. `lines.jpg`: thin or bold line. `checks.jpg`: K.O. angle, cut in half, other outfits.

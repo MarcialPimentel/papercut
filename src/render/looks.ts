@@ -196,15 +196,15 @@ const crane = (x: number, y: number, k: number, side: number) => CRANE.map((t) =
  *  print is always the other robe colour, and covers under a quarter of the coat, so a dark robe stays dark and a
  *  light one light (that is how you tell the fighters apart). side: 1 for the _L piece, -1 for the _R piece. */
 const MOTIFS: Partial<Record<string, (b: ReturnType<typeof bbox>, coat: boolean, side: number) => Pt[][]>> = {
-  cranes: (b, coat, side) => (coat ? [...crane(0.3 * side, -0.34, 0.3, side), ...crane(0.19 * side, -0.05, 0.17, side)] : crane((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 - 0.03, 0.24, side)),
+  cranes: (b, coat, side) => crane((b.x0 + b.x1) / 2 - (coat ? 0.15 : 0), (b.y0 + b.y1) / 2 + (coat ? -0.02 : 0.05), coat ? 0.27 : 0.24, side),
   checker(b, coat) {
-    const out: Pt[][] = [], c = 0.075;
-    for (let r = 0; r < (coat ? 4 : 3); r++) for (let i = -9; i < 9; i++) if ((i + r) & 1) out.push(rect(i * c, b.y0 + r * c, i * c + c, b.y0 + r * c + c));
+    const out: Pt[][] = [], c = coat ? 0.068 : 0.075, y0 = b.y0 + (coat ? 0.12 : 0);
+    for (let r = 0; r < (coat ? 2 : 5); r++) for (let i = -9; i < 9; i++) if ((i + r) & 1) out.push(rect(i * c, y0 + r * c, i * c + c, y0 + r * c + c));
     return out;
   },
   score(b, coat) {
     const out: Pt[][] = [], gap = 0.03, r = 0.021;
-    for (const [n, y] of (coat ? [-0.43, -0.2, 0.2] : [-0.42, -0.2]).entries()) {
+    for (const [n, y] of [b.y0 + (coat ? 0.19 : 0.31)].entries()) {
       for (let i = 0; i < 5; i++) out.push(rect(b.x0, y + i * gap, b.x1, y + i * gap + 0.007));
       for (let k = 0; k < 15; k++) {
         const x = -0.6 + k * 0.085, at = y + ((k * 7 + n * 3) % 5) * gap - 0.004;
@@ -218,7 +218,8 @@ const MOTIFS: Partial<Record<string, (b: ReturnType<typeof bbox>, coat: boolean,
   paste(b, coat) {
     const out: Pt[][] = [], top = b.y1, w = 0.05;
     for (let k = 0; k < 12; k++) {
-      const x = -0.56 + k * 0.1, len = [0.2, 0.34, 0.13, 0.27, 0.17, 0.4][k % 6] * (coat ? 1.8 : 0.7), y = top - 0.05 - len;
+      if (coat && k % 2) continue; // the coat stays mostly its own colour
+      const x = -0.56 + k * 0.1, len = [0.2, 0.34, 0.13, 0.27, 0.17, 0.4][k % 6] * 0.7, y = top - 0.05 - len;
       out.push(rect(x, y, x + w, top), Array.from({ length: 8 }, (_, i): Pt => [x + w / 2 + 0.038 * Math.cos((i * Math.PI) / 4), y + 0.038 * Math.sin((i * Math.PI) / 4)]));
     }
     return out;

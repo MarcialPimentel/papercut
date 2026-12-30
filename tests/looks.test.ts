@@ -101,16 +101,16 @@ describe('rule checks', () => {
   it('every outfit keeps the straight hem band, and stripes stay on the robe', () => {
     for (const o of OUTFITS) {
       const torso = dressPiece(puppet.torso, lookOf({ ...DEFAULT_PICK, outfit: o.id }, 'x'));
-      expect(torso.some((s) => !s.paper && s.obj === 'robe_L')).toBe(true);
+      expect(torso.some((s) => !s.paper && s.obj === 'robe_R')).toBe(true); // the coat's skirt (robe_L is its chest)
     }
     const torso = dressPiece(puppet.torso, lookOf({ ...DEFAULT_PICK, outfit: 'stripes' }, 'x'));
-    // The outfit covers the whole body: the coat (robe_L) gets stripes too, not only the sleeves.
-    const coatPrints = (o: (typeof OUTFITS)[number]['id']) => dressPiece(puppet.torso, lookOf({ ...DEFAULT_PICK, outfit: o }, 'x')).filter((s) => s.obj === 'robe_L' && !s.paper).length;
+    // The outfit covers the whole body: the coat gets stripes and waves too, not only the sleeves.
+    const coatPrints = (o: (typeof OUTFITS)[number]['id']) => dressPiece(puppet.torso, lookOf({ ...DEFAULT_PICK, outfit: o }, 'x')).filter((s) => s.obj === 'robe_R' && !s.paper).length;
     expect(coatPrints('stripes')).toBeGreaterThan(coatPrints('plain'));
     expect(coatPrints('waves')).toBeGreaterThan(coatPrints('plain'));
-    const robe = puppet.torso.shapes.find((s) => s.paper && s.obj === 'robe_L')!;
+    const robe = puppet.torso.shapes.find((s) => s.paper && s.obj === 'robe_R')!;
     const xs = robe.pts.map((p) => p[0]), ys = robe.pts.map((p) => p[1]);
-    for (const s of torso.filter((s) => s.obj === 'robe_L' && !s.paper)) for (const [x, y] of s.pts) {
+    for (const s of torso.filter((s) => s.obj === 'robe_R' && !s.paper)) for (const [x, y] of s.pts) {
       expect(x).toBeGreaterThanOrEqual(Math.min(...xs) - 1e-6); expect(x).toBeLessThanOrEqual(Math.max(...xs) + 1e-6);
       expect(y).toBeGreaterThanOrEqual(Math.min(...ys) - 1e-6); expect(y).toBeLessThanOrEqual(Math.max(...ys) + 1e-6);
     }
@@ -157,9 +157,9 @@ describe('rule checks', () => {
 });
 
 describe("Kami's and Sumi's own pieces with every look (#37 + #38)", () => {
-  const arms = ['fore_L', 'fore_R'] as const; // the printed sleeves hang on the forearms
   const prints = (p: Puppet, look: ReturnType<typeof lookOf>, side: string) =>
-    arms.flatMap((a) => dressPiece(p[a], look)).filter((s) => !s.paper && s.obj.endsWith('sleeve_' + side));
+    dressPiece(p.torso, look).filter( // the printed sleeves hang from the shoulders
+      (s) => !s.paper && s.obj.endsWith('sleeve_' + side));
 
   it('every colour set, robe side, outfit and sword dresses both fighters with no red and the same outline', () => {
     for (const v of ['kami', 'sumi'] as const) {
@@ -193,9 +193,10 @@ describe("Kami's and Sumi's own pieces with every look (#37 + #38)", () => {
   it('cranes, checker and sheet music print on the coat and the sleeves of both fighters, inside the paper', () => {
     for (const v of ['kami', 'sumi'] as const) for (const outfit of ['cranes', 'checker', 'score'] as const) {
       const p = wornBy(puppet, v), look = lookOf({ ...DEFAULT_PICK, outfit }, 'x'), plain = lookOf({ ...DEFAULT_PICK, outfit: 'plain' }, 'x');
-      for (const n of ['torso', 'fore_L', 'fore_R'] as const) {
-        const shapes = dressPiece(p[n], look);
-        expect(shapes.length, `${v} ${outfit} ${n}`).toBeGreaterThan(dressPiece(p[n], plain).length);
+      const shapes = dressPiece(p.torso, look), bare = dressPiece(p.torso, plain);
+      for (const part of ['robe_R', 'sleeve_L', 'sleeve_R']) {
+        const count = (l: typeof shapes) => l.filter((s) => s.obj.endsWith(part)).length;
+        expect(count(shapes), `${v} ${outfit} ${part}`).toBeGreaterThan(count(bare));
         for (const s of shapes.filter((s) => !s.paper && /robe_|sleeve_/.test(s.obj))) {
           const paper = shapes.filter((q) => q.paper && q.obj === s.obj).flatMap((q) => q.pts);
           for (const k of [0, 1]) for (const pt of s.pts) {

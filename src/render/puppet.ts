@@ -44,7 +44,7 @@ const RIG = new Set<string>(['root', ...PIECE_NAMES]);
 
 /** The guide's model is 4 units tall; fighters stand about 2.1 m. */
 export const SCALE = 2.1 / 4;
-export const PUPPET_URL = '/models/samurai.glb?v6'; // the version, so a browser never pairs new code with an old saved rig
+export const PUPPET_URL = '/models/samurai.glb?v7'; // the version, so a browser never pairs new code with an old saved rig
 
 function readPiece(node: THREE.Object3D, root: THREE.Object3D): Piece {
   const inv = node.matrixWorld.clone().invert(), v = new THREE.Vector3();

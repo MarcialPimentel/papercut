@@ -99,10 +99,11 @@ describe('how belts are drawn', () => {
     puppet = puppetFrom((await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '')).scene);
   });
 
-  it('only adds paper on the torso, inside the coat, so the outline never changes', () => {
-    const edge = puppet.torso.shapes.find((s) => s.paper && s.obj === 'robe_L')!.pts;
-    /** The coat's outer edge at height y, from the model. */
-    const coatAt = (y: number) => Math.max(...edge.map((p, i) => [p, edge[(i + 1) % edge.length]]).filter(([p, q]) => (p[1] - y) * (q[1] - y) <= 0 && p[1] !== q[1]).map(([p, q]) => p[0] + ((y - p[1]) / (q[1] - p[1])) * (q[0] - p[0])));
+  it('only adds paper on the torso, inside the coat and sash, so the outline never changes', () => {
+    /** The figure's left and right edge at height y with its feet together, from the model: coat, sash and front leg. */
+    const under = [...puppet.torso.shapes.filter((s) => s.paper && /^(robe|obi|kimono)/.test(s.obj)).map((s) => s.pts),
+      ...puppet.skirt_L.shapes.filter((s) => s.paper && s.obj === 'hakama_L').map((s) => s.pts.map(([x, y]) => [x + puppet.skirt_L.rest.x - puppet.torso.rest.x, y + puppet.skirt_L.rest.y - puppet.torso.rest.y] as [number, number]))];
+    const across = (y: number) => under.flatMap((edge) => edge.map((p, i) => [p, edge[(i + 1) % edge.length]]).filter(([p, q]) => (p[1] - y) * (q[1] - y) <= 0 && p[1] !== q[1]).map(([p, q]) => p[0] + ((y - p[1]) / (q[1] - p[1])) * (q[0] - p[0])));
     const plain = lookOf(DEFAULT_PICK, 'x');
     for (const b of BELTS) {
       const look = lookOf(DEFAULT_PICK, 'x', b);
@@ -112,13 +113,16 @@ describe('how belts are drawn', () => {
       expect(torso.filter((s) => s.obj !== 'belt')).toEqual(dressPiece(puppet.torso, plain));
       const belt = torso.filter((s) => s.obj === 'belt');
       expect(belt.length).toBeGreaterThan(0);
-      for (const s of belt) for (const [x, y] of s.pts) expect(Math.abs(x), `${b} at ${y}`).toBeLessThanOrEqual(coatAt(y) + 0.003);
+      for (const s of belt) for (const [x, y] of s.pts) {
+        expect(x, `${b} at ${y}`).toBeLessThanOrEqual(Math.max(...across(y)) + 0.003);
+        expect(x, `${b} at ${y}`).toBeGreaterThanOrEqual(Math.min(...across(y)) - 0.003);
+      }
     }
   });
 
-  it('is tied under the coat and over the plain sash', () => {
-    const z = (o: string) => puppet.torso.shapes.find((s) => s.paper && s.obj === o)!.z;
-    for (const b of BELTS) for (const s of beltShapes(b)) { expect(s.z).toBeLessThan(z('robe_L')); expect(s.z).toBeLessThan(z('robe_R')); expect(s.z).toBeGreaterThan(z('obi')); }
+  it('is tied over the plain sash and under the near arm', () => {
+    const sash = Math.max(...puppet.torso.shapes.filter((s) => s.obj.startsWith('obi')).map((s) => s.z)), arm = Math.min(...puppet.fore_R.shapes.map((s) => s.z));
+    for (const b of BELTS) for (const s of beltShapes(b)) { expect(s.z).toBeGreaterThan(sash); expect(s.z).toBeLessThan(arm); }
   });
 
   it('tells every belt apart without colour: each has its own size, tails and print', () => {

@@ -55,8 +55,8 @@ describe.each(PAGES4)('every look and belt on the %s page', (page) => {
   it("who's who: one coat is clearly the lighter one, in every pair of colour sets and prints but Stripes", () => {
     const outfits = OUTFITS.filter((o) => o.id !== 'stripes');
     const coats = (light: boolean) => COLOUR_SETS.flatMap((c) => outfits.map((o) => ({ name: `${c.id}.${o.id}`, b: luma(coat(c.id, light, o.id, page)) })));
-    // A robe worn dark has the light coat over it (the coat is the kimono's paper), and the other way round.
-    const pale = coats(false), deep = coats(true);
+    // Since model v7 the coat is the robe's own paper: worn dark, the coat is dark.
+    const pale = coats(true), deep = coats(false);
     const close = pale.flatMap((a) => deep.filter((b) => a.b - b.b <= 25).map((b) => `${a.name} / ${b.name} ${(a.b - b.b).toFixed(1)}`));
     expect(close).toEqual([]);
   });

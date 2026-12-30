@@ -1,5 +1,5 @@
-// Rank belts: the paper grade a player holds in Ranked, tied under the coat, over the model's plain sash, so only
-// the knot and tails show in the coat's opening (Marz: over the coat was too distracting). One belt per division, lowest to
+// Rank belts: the paper grade a player holds in Ranked, tied over the model's plain sash, under the hanging
+// sleeves and the arms. One belt per division, lowest to
 // highest, plus a bit of string for a player still in placement. They get wider, with a bigger knot and longer
 // tails, as you climb, and each has its own print and knot, so they also read without colour.
 // Which belt a fighter wears comes from the server (net/protocol.ts: stampBelt), never from a player's browser.
@@ -15,14 +15,14 @@ const INK = '#18171C', STRING = '#B98B5E', TISSUE = '#FFFFFF', FOLD = '#B9B6AE',
 
 // Everything is in the torso piece's own frame, in game units (its pivot is the hip).
 const WAIST = 0.12;
-const KNOT = 0.007; // the middle of the model's sash, in the coat's opening
-// In front of the model's sash (-0.0525), behind the coat (-0.0315). Prints lie so close to their paper that a red
+const KNOT = 0.057; // the middle of the model's sash knot
+// In front of the model's sash (0.178), behind the near arm (0.21). Prints lie so close to their paper that a red
 // cut (fighter.ts) still shows over them.
-const Z = -0.0505, LAYER = 0.0024, PRINT = 0.0006;
+const Z = 0.182, LAYER = 0.0038, PRINT = 0.0006;
 
 const box = (x0: number, y0: number, x1: number, y1: number): Pt[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-/** The band round the waist. Its ends are hidden under the coat. */
-const band = (y0: number, y1: number): Pt[] => box(-0.14, y0, 0.14, y1);
+/** The band round the waist, inside the sash's ends. */
+const band = (y0: number, y1: number): Pt[] => box(-0.19, y0, 0.17, y1);
 /** A tail hanging `len` from (x, y), its end `lean` to the side. */
 function tail(x: number, y: number, lean: number, w: number, len: number, end: 'flat' | 'slant' | 'point' = 'flat'): Pt[] {
   const l = x - w / 2, r = x + w / 2, b = y - len, e = b + w * 0.55;
