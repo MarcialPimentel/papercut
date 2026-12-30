@@ -19,3 +19,13 @@ describe.each(PAGES.filter((p) => p.key !== 'front').map((p) => p.key))('the %s 
     expect(g.children.filter((o) => (o as THREE.Mesh).isMesh).length).toBeLessThanOrEqual(8);
   });
 });
+
+it('presses the paper grain into both kinds of scenery material (a three.js update could silently drop it)', async () => {
+  const { pressGrain } = await import('../src/render/papergrain');
+  for (const [m, lib] of [[new THREE.MeshLambertMaterial(), THREE.ShaderLib.lambert], [new THREE.MeshBasicMaterial(), THREE.ShaderLib.basic]] as const) for (const own of [true, false]) {
+    const s = { uniforms: {} as Record<string, unknown>, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader };
+    pressGrain(m as THREE.Material, 0.8, { own }).onBeforeCompile(s as never, null as never);
+    expect(s.vertexShader).toMatch(/varying vec\d vGrain[^]*vGrain = /);
+    expect(s.fragmentShader).toMatch(/varying vec\d vGrain[^]*texture2D\(grainMap, gp\)/);
+  }
+});

@@ -5,14 +5,17 @@
 import * as THREE from 'three';
 import { C, coarse, mulberry32 } from './common';
 import { PD, PW, PZ } from './page';
+import { pressGrain } from './papergrain';
 import { offset, type Pt } from './paper2d';
 
 /** The backdrop: two wings hinged at the spine, coming forward at the sides by this slope. */
 export const BACK = { z: PZ - PD / 2 + 0.25, turn: 0.2, h: 4.6 };
+/** Card shadows stop here, so none reaches past the page's edge toward the fight. */
+const EDGE = 8.08;
 /** Backdrop picture, in pixels per metre (fewer on phones, to save memory). */
 const PX = coarse ? 120 : 190;
 export type Paper = 'graph' | 'lined' | 'legal' | 'cover' | 'plain';
-interface Bin { pos: number[]; nor: number[]; uv: number[]; col: number[] }
+interface Bin { pos: number[]; nor: number[]; uv: number[]; guv: number[]; col: number[] }
 export interface Mover { o: THREE.Object3D; move: (t: number) => void }
 interface CardOpts { paper?: Paper; line?: string | null; lw?: number; flat?: boolean }
 
@@ -22,12 +25,17 @@ export class Cards {
   /** Boxes for the paper physics, so K.O. halves bump into the cards. */
   readonly hulls: Float32Array[] = [];
   private c = new THREE.Color();
+  /** Cards cut so far: each one's grain is turned and shifted by it, so no two neighbours look like one sheet. */
+  private n = 0;
+  /** The soft shadow round every card with an edge, dark at the card and fading out: positions and strength. */
+  private shade = { pos: [] as number[], col: [] as number[] };
 
   /** A card cut to `pts`, its corner at (x, y), standing `d` metres in front of the backdrop. */
   add(pts: Pt[], color: string, x: number, y: number, d: number, { paper = 'plain', line = C.ink, lw = 0.022, flat = false }: CardOpts = {}) {
     const mid = x + (Math.min(...pts.map((p) => p[0])) + Math.max(...pts.map((p) => p[0]))) / 2;
     const turn = flat ? 0 : (mid < 0 ? 1 : -1) * BACK.turn;
-    if (line) this.put('plain', offset(pts, lw), line, x, y, d - 0.012, turn);
+    this.n++;
+    if (line) { this.put('plain', offset(pts, lw), line, x, y, d - 0.012, turn); this.drop(offset(pts, lw), x, y, d - 0.013, turn); }
     this.put(paper, pts, color, x, y, d, turn);
     const xs = pts.map((p) => p[0] + x), ys = pts.map((p) => p[1] + y), at = this.z(mid, d, flat);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -35,15 +43,27 @@ export class Cards {
   }
   z(x: number, d: number, flat = false) { return BACK.z + d + (flat ? 0 : Math.abs(x) * Math.tan(BACK.turn)); }
 
+  /** A soft shadow on whatever is behind: a band round the card, a little lower and to the right, as the sun is up on the left. */
+  private drop(pts: Pt[], x: number, y: number, d: number, turn: number) {
+    const w = d < 0.62 ? 0.05 : 0.085, tan = Math.tan(turn), { pos, col } = this.shade;
+    // Never further than `w` from its corner, or a sharp tip would throw a dark spike.
+    const out = offset(pts, w).map(([a, q], i): Pt => { const [px, py] = pts[i], k = Math.min(1, w / Math.hypot(a - px, q - py)); return [px + (a - px) * k, py + (q - py) * k]; });
+    const put = ([a, q]: Pt, k: number) => { const X = Math.max(-EDGE, Math.min(EDGE, a + x + w * 0.35)); pos.push(X, Math.max(0, q + y - w * 0.45), BACK.z + d - X * tan); col.push(0, 0, 0, k); };
+    pts.forEach((p, i) => { const j = (i + 1) % pts.length; put(p, 0.42); put(out[i], 0); put(out[j], 0); put(p, 0.42); put(out[j], 0); put(pts[j], 0.42); });
+    const v = pts.map(([a, q]) => new THREE.Vector2(a, q)); // and under the card itself, where the shift bares a sliver
+    for (const tri of THREE.ShapeUtils.triangulateShape(v, [])) for (const i of tri) put(pts[i], 0.42);
+  }
+
   private put(paper: Paper, pts: Pt[], color: string, x: number, y: number, d: number, turn: number) {
     const key = `${paper}|${d < 0.62 ? 'far' : 'near'}` as const;
     let b = this.bins.get(key);
-    if (!b) { b = { pos: [], nor: [], uv: [], col: [] }; this.bins.set(key, b); }
+    if (!b) { b = { pos: [], nor: [], uv: [], guv: [], col: [] }; this.bins.set(key, b); }
     const c = this.c.set(color), tan = Math.tan(turn), v = pts.map(([a, q]) => new THREE.Vector2(a, q));
     if (THREE.ShapeUtils.isClockWise(v)) v.reverse();
+    const lay = Math.sin(this.n * 2.4) * 0.3, gc = Math.cos(lay) / 0.9, gs = Math.sin(lay) / 0.9;
     for (const tri of THREE.ShapeUtils.triangulateShape(v, [])) for (const i of tri) {
       const X = v[i].x + x, Y = v[i].y + y;
-      b.pos.push(X, Y, BACK.z + d - X * tan); b.nor.push(Math.sin(turn), 0, Math.cos(turn)); b.uv.push(X / 2.6, Y / 2.6); b.col.push(c.r, c.g, c.b);
+      b.pos.push(X, Y, BACK.z + d - X * tan); b.nor.push(Math.sin(turn), 0, Math.cos(turn)); b.uv.push(X / 2.6, Y / 2.6); b.guv.push(X * gc - Y * gs + this.n * 0.37, X * gs + Y * gc + this.n * 0.61); b.col.push(c.r, c.g, c.b);
     }
   }
 
@@ -51,10 +71,14 @@ export class Cards {
     for (const [key, b] of this.bins) {
       const [paper, depth] = key.split('|') as [Paper, string];
       const g = new THREE.BufferGeometry();
-      for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['uv', b.uv, 2], ['color', b.col, 3]] as const) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: map(paper), side: THREE.DoubleSide }));
+      for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['uv', b.uv, 2], ['guv', b.guv, 2], ['color', b.col, 3]] as const) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
+      const m = new THREE.Mesh(g, pressGrain(new THREE.MeshLambertMaterial({ vertexColors: true, map: map(paper), side: THREE.DoubleSide }), depth === 'near' ? 0.85 : 0.6, { own: true }));
       m.castShadow = m.receiveShadow = depth === 'near'; m.userData.cards = true; par.add(m);
     }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.shade.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.shade.col, 4));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    m.userData.cards = true; par.add(m);
   }
 }
 

@@ -43,3 +43,25 @@ export function grainTexture() {
   }
   return tex;
 }
+
+/**
+ * Press the same grain into a scenery material (notebook.ts, stage.ts). It lies along each face's own plane, `size`
+ * metres to a copy; `own`: the mesh brings its own `guv`, so every card is a separate sheet with its grain turned its
+ * own way. `depth` is how strongly it shows (the fighters are 1; the maps stay under that, so the fight reads first).
+ */
+export function pressGrain<M extends THREE.Material>(m: M, depth: number, { size = 0.9, own = false } = {}): M {
+  const kind = own ? 'vec2' : 'vec3';
+  m.onBeforeCompile = (s) => {
+    s.uniforms.grainMap = { value: grainTexture() }; s.uniforms.grainDepth = { value: depth };
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      varying ${kind} vGrain; ${own ? 'attribute vec2 guv;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      vGrain = ${own ? 'guv' : 'position'};`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying ${kind} vGrain; uniform sampler2D grainMap; uniform float grainDepth;`).replace('#include <color_fragment>', `#include <color_fragment>
+      ${own ? 'vec2 gp = vGrain;' : `vec3 gn = abs(cross(dFdx(vGrain), dFdy(vGrain))); vec2 gp = (gn.z >= gn.x && gn.z >= gn.y ? vGrain.xy : gn.y >= gn.x ? vGrain.xz : vGrain.zy) / ${size.toFixed(3)};`}
+      float grain = (texture2D(grainMap, gp).r - 0.5) * grainDepth;
+      diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb * (1.0 + mix(1.1, 0.35, smoothstep(0.05, 0.6, dot(diffuseColor.rgb, vec3(0.333)))) * grain) + 0.008 * grain);`);
+  };
+  m.customProgramCacheKey = () => `grain|${own}|${size}`;
+  return m;
+}

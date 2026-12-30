@@ -122,6 +122,8 @@ Deviation from the brief, on purpose: the red sun in Marz's character sheet stay
 
 **How a stage is built (since 2026-12-28, `src/render/stage.ts`):** a painted backdrop, then three rows of flat cut card with an ink edge. Far rows are pale and near rows dark. Something to look at stands near the middle, busy detail keeps to the sides so blades read clearly, and a few small pieces move (still when the player asks for less motion). Pictures of every page: `node tools/stages/shots.mjs <folder> 0,1,2,3`.
 
+**Paper on the maps (since 2026-12-30):** every scenery material goes through `pressGrain` (`src/render/papergrain.ts`), the same grain as the fighters but a little softer, and `Cards` in `stage.ts` puts a soft shadow under each card and turns its grain its own way. New scenery gets both by using `Cards` and `notebook.ts`'s `lambert`. The cream rim stays off the scenery: it is what lifts the fighters off the page.
+
 Code IDs will be short English (`kami`, `sumi`, `graph_dojo`), so display names can change freely.
 
 **Tone rules**
