@@ -178,3 +178,69 @@ make('kami_wing', 'torso', [('robe', [(-.72, 2.76), (.02, 2.95), (.30, 2.72), (.
 make('sumi_wing', 'torso', [('robe', [(-.40, 2.74), (-.04, 2.94), (.26, 2.74), (.18, 2.46), (-.10, 2.34), (-.36, 2.48)])], 12)
 head_sword_fists(13, 16)
 export('D')
+
+# ---------- Round 2 (Marz picked D, "but im worried my players might react to missing the longer/flowy siloutte") ----------
+# D's side-on stance with shorter sleeves, a bare wrist behind each fist, and the width put back somewhere that can't fold.
+def bare_arm(s, layer):
+    """Bare under-arm with a cloth wrap, narrow at the wrist. Drawn 1 long, like forearm()."""
+    make('forearm_' + s, 'fore_' + s, [('skin', [(0, -.095), (.70, -.085), (1.04, -.055), (1.04, .055), (.70, .085), (0, .095)]), ('robe', [(.50, -.088), (.76, -.079), (.76, .079), (.50, .088)])], layer, True)
+
+def curls(x, z, k, turn=1, role='robe'):
+    """The drawing's two wave curls, centred on (x, z)."""
+    return [(role, [(x + turn * (a - 787) / 373 * k, z + (785 - b) / 373 * k) for a, b in c]) for c in CURLS]
+
+def side_on(tunic=True):
+    fresh()
+    move('arm_L', .10, 2.56); move('arm_R', -.06, 2.56)
+    drop('kimono', 'obi', 'apron', 'robe', 'neck', 'hakama', 'feet')
+    bare_arm('L', 2)
+    make('sleeve_L', 'arm_L', [('robe', [(-.10, -.12), (.10, -.18), (.32, -.17), (.36, .20), (.08, .20), (-.10, .10)])], 3, True)
+    make('feet_R', 'skirt_R', [('ink', [(-.90, 0), (-.12, 0), (-.14, .10), (-.46, .28), (-.84, .28)])], 0)
+    make('feet_L', 'skirt_L', [('ink', [(.14, 0), (.90, 0), (.88, .10), (.56, .28), (.18, .28)])], 3)
+    make('hakama_R', 'skirt_R', [('hakamaDark', [(-.32, 1.90), (.14, 1.90), (.12, 1.0), (-.02, .22), (-1.0, .22), (-.62, 1.10)])], 1)
+    make('hakama_L', 'skirt_L', [('hakama', [(-.20, 1.90), (.30, 1.90), (.56, 1.10), (.92, .22), (-.12, .22), (-.06, 1.0)])] + [('hakamaDark', p) for p in ([(.08, 1.70), (.10, 1.70), (.22, .24), (.18, .24)], [(.20, 1.70), (.22, 1.70), (.56, .24), (.52, .24)])], 4)
+    make('neck', 'torso', [('ink', [(-.16, 2.92), (.16, 2.92), (.14, 2.6), (-.16, 2.6)])], 4)
+    make('kimono', 'torso', [('kimono', [(-.18, 2.90), (.12, 2.90), (.32, 2.50), (.34, 1.84), (-.30, 1.84), (-.36, 2.4)]), ('ink', [(.10, 2.86), (.13, 2.86), (-.14, 2.06), (-.17, 2.06)])], 5)
+    make('obi', 'torso', [('kimono' if tunic else 'robe', [(-.42, 2.04), (.33, 2.04), (.36, 1.80), (-.42, 1.78)])], 8 if tunic else 6)
+    x = 0 if tunic else -.22  # tucked behind the coat, only its end shows
+    make('saya', 'torso', [('ink', [(-.10, 1.98), (-.14, 1.86), (x - 1.00, 1.36 + x * .5), (x - 1.04, 1.46 + x * .5)]), ('accent', [(p + x, q + x * .5) for p, q in ((-.86, 1.555), (-.90, 1.43), (-.94, 1.405), (-.91, 1.53))])], 5)
+    bare_arm('R', 10)
+
+def short_sleeve(kami, sumi, length=.27):
+    """Near sleeve: `kami` and `sumi` are how far each one hangs under the arm at the cuff."""
+    for v, hang in (('kami', kami), ('sumi', sumi)):
+        a, b = (length, -.19), (length + .06, hang)
+        make(v + '_sleeve_R', 'arm_R', [('robe', [(-.12, -.14), (.10, -.21), a, b, (.06, hang * .8), (-.12, .14)]), ('kimono' if v == 'kami' else 'cord', [(a[0] - .07, a[1] - .002), a, b, (b[0] - .08, b[1] - .01)])], 11, True)
+
+def wings(k=1):
+    make('kami_wing', 'torso', [('robe', [(-.72 * k, 2.76), (.02, 2.95), (.30, 2.72), (.16, 2.50), (-.34 * k, 2.44)]), ('kimono', [(-.72 * k, 2.76), (-.60 * k, 2.79), (-.27 * k, 2.45), (-.34 * k, 2.44)])], 12)
+    make('sumi_wing', 'torso', [('robe', [(-.46 * k, 2.72), (-.04, 2.94), (.26, 2.74), (.18, 2.46), (-.10, 2.34), (-.40 * k, 2.44)])] + crest(-.12, 2.62, .12), 12)
+
+# D1: the drawing's long open coat, trailing behind; its waves move to the coat's hem.
+side_on(tunic=False)
+make('robe_R', 'torso', [('kimono', [(-.18, 2.92), (-.02, 2.90), (-.08, 2.3), (-.16, 1.85), (-.30, .62), (-1.26, .80), (-.90, 1.5), (-.52, 2.3), (-.44, 2.66)]), ('robe', [(-.306, .66), (-.31, .74), (-1.20, .90), (-1.23, .84)])] + curls(-.80, 1.16, 1.15, -1) , 7)
+make('robe_L', 'torso', [('kimono', [(.10, 2.90), (.26, 2.86), (.40, 2.5), (.64, 1.7), (1.04, .84), (.42, .66), (.24, 1.85), (.16, 2.3)]), ('robe', [(.418, .70), (.41, .78), (.985, .95), (1.01, .88)])] + curls(.66, 1.14, .85), 7)
+short_sleeve(.36, .22); wings(); head_sword_fists(13, 16)
+export('D1')
+
+# D2: the drawing's big wave sleeves hang loose from the shoulders like a jacket worn open; the arms come out in front.
+side_on()
+make('robe_R', 'torso', [('robe', [(-.40, 1.92), (.20, 1.92), (.30, .92), (-.14, .84), (-.92, .72), (-.56, 1.4)]), ('kimono', [(-.90, .765), (-.14, .885), (.295, .965), (.29, 1.05), (-.15, .97), (-.86, .855)])], 6)
+make('robe_L', 'torso', [('robe', [(-.24, 2.90), (-.02, 2.92), (.20, 2.40), (.16, 1.86), (-.36, 1.86), (-.44, 2.4)])], 7)
+back, front = (lambda q: [(-x * 1.08 + .14, z) for x, z in px(q)]), (lambda q: [(x * .86 + .02, z) for x, z in px(q)])
+narrow = [(600, 512), (684, 512), (690, 540), (880, 880), (694, 950)]
+band = [(688, 885), (846, 826), (858, 848), (690, 910)]
+for name, f, l in (('drape_R', back, 9), ('drape_L', front, 1)):
+    make('kami_' + name, 'torso', [('robe', f(SLEEVE)), ('kimono', f(CUFF))] + [('kimono', f(c)) for c in CURLS], l)
+    make('sumi_' + name, 'torso', [('robe', f(narrow)), ('cord', f(band))] + (crest(-.56, 2.02, .14) if l == 9 else []), l)
+short_sleeve(.32, .22); wings(.8); head_sword_fists(13, 16)
+export('D2')
+
+# D3: the first model's big squares: a boxy coat to the shins and short, wide, square sleeves.
+side_on(tunic=False)
+make('robe_R', 'torso', [('robe', [(-.18, 2.92), (-.02, 2.90), (-.06, 1.85), (-.12, .70), (-1.12, .70), (-.74, 1.9), (-.56, 2.74)]), ('kimono', [(-.12, .70), (-.12, .92), (-1.05, .92), (-1.12, .70)])] + curls(-.72, 1.06, 1.1, -1, 'kimono'), 7)
+make('robe_L', 'torso', [('robe', [(.10, 2.90), (.30, 2.84), (.48, 2.6), (.62, 1.9), (.98, .70), (.28, .70), (.16, 1.85)]), ('kimono', [(.28, .70), (.263, .92), (.914, .92), (.98, .70)])] + curls(.62, 1.06, .8, 1, 'kimono'), 7)
+for v, q in (('kami', [(-.20, -.20), (.28, -.24), (.32, .74), (-.20, .62)]), ('sumi', [(-.18, -.18), (.27, -.21), (.30, .48), (-.16, .42)])):
+    make(v + '_sleeve_R', 'arm_R', [('robe', q), ('kimono' if v == 'kami' else 'cord', [(q[1][0] - .10, q[1][1] + .006), q[1], q[2], (q[2][0] - .10, q[2][1] - .02)])] + crest(.03, .20 if v == 'kami' else .12, .13), 11, True)
+head_sword_fists(13, 16)
+export('D3')

@@ -22,8 +22,9 @@ const OPT = {
   D: { arms: 'slide', z: 1, shade: 0.1, soft: 0.022, line: 0.014, light: 0.007, belt: [0.05, 0] },
 };
 OPT.B2 = { ...OPT.B, model: 'B', line: 0.028 }; // the drawing's own line weight
+for (const k of ['D1', 'D2', 'D3']) OPT[k] = { ...OPT.D }; // round 2: D with bare wrists and its width back
 const GRIP_R = -0.39 * SCALE; // the rear fist sits right behind the front one (v6: 0.45), clear of the face
-const LAYER = 0.04 * SCALE, HAIR = { A: 13, B: 15, C: 14, D: 15 }, SASH = { A: 6, B: 6, C: 6, D: 8 };
+const LAYER = 0.04 * SCALE, HAIR = { A: 13, B: 15, C: 14, D: 15, D1: 15, D2: 15, D3: 15 }, SASH = { A: 6, B: 6, C: 6, D: 8, D1: 6, D2: 8, D3: 6 };
 const P = (spreadF, spreadB, lean, head, hilt, sword, beckon) => ({ spreadF, spreadB, lean, head, hilt, sword: sword * D, beckon });
 const POSES = {
   guardHigh: POSE.guard.high, guardLow: POSE.guard.low, windHigh: POSE.wind.high, windLow: POSE.wind.low, strikeHigh: POSE.strike.high, strikeLow: POSE.strike.low,
@@ -113,7 +114,7 @@ const load = async (id) => puppetFrom((await new GLTFLoader().loadAsync(`/art/fi
 const puppets = {};
 let current = 'v6', own = {};
 export async function install() {
-  for (const k of 'ABCD') puppets[k] = await load(k);
+  for (const k of ['A', 'B', 'C', 'D', 'D1', 'D2', 'D3']) puppets[k] = await load(k);
   own = { draw: FighterView.prototype.draw, rebuild: FighterView.prototype.rebuild };
   FighterView.prototype.stepPose = () => {}; // the picture script sets the pose
   FighterView.prototype.rebuild = function (n) { if (current === 'v6') own.rebuild.call(this, n); else this.sig2 = ''; };
@@ -140,11 +141,11 @@ function drawMock(f, st) {
   const r = (n) => [worn[n].rest.x, worn[n].rest.y], arm = { shoulder: [0, 0], upper: 1, upperRest: 0, fore: 1, foreRest: 0 };
   applyPose(parts, pose, { torso: r('torso'), head: r('head'), skirtL: r('skirt_L'), skirtR: r('skirt_R'), armL: arm, armR: arm });
   const T = [parts.torso.position.x, parts.torso.position.y], c = Math.cos(pose.lean), q = Math.sin(pose.lean), H = pose.hilt;
-  const near = id === 'D' ? 'R' : 'L'; // which hand holds by the guard: side-on, the near one
+  const near = id[0] === 'D' ? 'R' : 'L'; // which hand holds by the guard: side-on, the near one
   const hands = {};
   for (const s of ['L', 'R']) {
     const dx = r('arm_' + s)[0] - r('torso')[0], dy = r('arm_' + s)[1] - r('torso')[1], S = [T[0] + c * dx - q * dy, T[1] + q * dx + c * dy];
-    const free = pose.beckon && s === near ? pose.beckon : null, g = s === near ? GRIP_L : GRIP_R;
+    const free = pose.beckon && s === near ? pose.beckon : null, g = (s === near) !== (id.length > 1) ? GRIP_L : GRIP_R; // round 2: the near hand takes the back of the handle, so its wrist shows
     const G = free ? free.hand : [H[0] + g * Math.cos(pose.sword), H[1] + g * Math.sin(pose.sword)];
     const a = angle(S, G), len = Math.hypot(G[0] - S[0], G[1] - S[1]), hand = hands[s] = G;
     for (const n of ['arm_', 'fore_']) { const p = parts[n + s]; p.position.x = S[0]; p.position.y = S[1]; p.rotation.z = a; }
