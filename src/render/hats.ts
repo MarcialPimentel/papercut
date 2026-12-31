@@ -5,7 +5,7 @@
 import type { Pt } from './paper2d';
 import type { PieceName, Shape } from './puppet';
 
-const Z = 0.058, LAYER = 0.004, PRINT = 0.0012; // in front of both hairstyles (0.0525), behind the sword (0.074)
+const Z = 0.3205, LAYER = 0.004, PRINT = 0.0012; // in front of both hairstyles (0.315), behind the sword (0.336)
 const WHITE = '#F4F1E8', INK = '#18171C', GLUE = '#2F6690', STEEL = '#C9D0D6', KRAFT = '#B98B5E', FOLD = '#D8D2C2';
 
 const layer = (n: number, pts: Pt[], color: string, paper = true): Shape => ({ pts, role: 'hat', color, z: Z + n * LAYER + (paper ? 0 : PRINT), paper, obj: 'hat' });
@@ -41,12 +41,13 @@ const HAT: Record<string, Shape[]> = {
 export const hatShapes = (id: string): Shape[] => HAT[id] ?? [];
 
 const TAPE = '#DCD3AE';
-/** Strips of tape over the old cuts. They stay inside the robe, so the outline doesn't change. */
+/** Strips of tape over the old cuts. They stay inside the sheets, so the outline doesn't change. */
 const strip = (x: number, y: number, len: number, slope: number, z: number): Shape => {
   const w = 0.055, h = len / 2;
   return { pts: [[x - h, y - h * slope], [x + h, y + h * slope], [x + h, y + h * slope + w], [x - h, y - h * slope + w]], role: 'tape', color: TAPE, z, paper: true, obj: 'tape' };
 };
 const TAPED: Partial<Record<PieceName, Shape[]>> = {
-  torso: [strip(-0.24, 0.1, 0.24, 0.5, -0.0255), strip(0.26, 0.02, 0.24, 0.5, -0.0255), strip(0.3, -0.3, 0.2, -0.6, -0.0255), strip(-0.3, -0.26, 0.2, -0.6, -0.0255)],
+  // On the near sleeve, the coat's skirt and the far sleeve, each just in front of its sheet.
+  torso: [strip(-0.3, 0.08, 0.2, 0.5, 0.196), strip(-0.2, -0.36, 0.2, -0.6, 0.133), strip(0.34, 0.03, 0.14, 0.5, 0.027)],
 };
 export const tapeShapes = (piece: PieceName): Shape[] => TAPED[piece] ?? [];

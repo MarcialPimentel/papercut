@@ -10,36 +10,42 @@ _2026-11-02. For Blender 5.2. Built from Marz's "Japanese Swordfighter – Blend
 - **Origin:** the character's centre at the feet (X = 0). Front view looks along +Y: the body faces you, the head is in profile toward the rival (+X).
 - **Proportions:** head 0.90 (with topknot), torso 1.00, waist/belt 0.40, hakama 1.50, feet 0.20.
 - **Every paper piece is its own flat object**, low-poly (4 to 12 triangles), flat colours, no smoothing. About 280 triangles in all.
-- **Traced from a drawing (since 2026-11-04):** the body is built from Marz's front view, `art/fighters/reference/kami_front.webp`, by two scripts (see "Rebuild from a drawing" below). Every region the drawing's ink lines enclose is its own paper piece, so the game's ink line round each piece redraws the drawing's lines. Pieces that something sits on run on underneath it (the coat up under the sleeve, the hakama under the apron), like cut paper laid on cut paper.
-- **Layer stack** (front view, back to front; the Y location is only drawing order, more negative is in front):
+- **Model v7 (since 2026-12-30)** is built by one script, `art/fighters/build_v7.py`: every shape is a list of corners in it. Run `blender -b art/fighters/versions/samurai-v6.blend --python art/fighters/build_v7.py`; it writes both files above. **Running it again replaces changes made by hand in `samurai.blend`**, so tell Claude about those first. References: Marz's drawing, model guide and paper sheet in `art/fighters/reference/`.
+- **Side-on:** the body and head both face the rival (+X). `_R` is the near side (toward the camera), `_L` the far side.
+- **Layer stack:** each sheet sits 0.04 in front of the last (Y = layer x -0.04). Back to front:
 
-| Layer | Pieces | Y |
-|---|---|---|
-| 1 | Feet | +0.20 |
-| 2 | Hakama: dark back panel, then the three strips | +0.17, +0.15 |
-| 3 | Dark neck, apron, inner kimono pieces, obi (three parts) | +0.13 to +0.10 |
-| 4 | Coat (outer robe, cream, with its tall collar and a thin indigo hem trim) | +0.06 |
-| 5 | Sleeves (indigo, the cream wave cuff printed on) | +0.03 |
-| 6 | Hair and topknot (the head's shape), then the gold tie | −0.04 |
-| 7 | Face, then the eye and brow | −0.05 |
-| Top | Sword, then hands | −0.14, −0.18 |
+| Layer | Pieces |
+|---|---|
+| 0, 1 | Far foot and hakama; far hanging sleeve |
+| 2, 3 | Far under-arm and its short sleeve; near foot |
+| 4, 5 | Near hakama, neck; inner kimono, scabbard |
+| 6, 7 | Coat's skirt (`robe_R`), coat's chest (`robe_L`) |
+| 8 | Sash, then its two tails and knot (a rank belt goes on top) |
+| 9 | Near hanging sleeve |
+| 10, 11 | Near under-arm and its short sleeve |
+| 12 | Shoulder flap, then the tall collar |
+| 13 to 15 | Kami's hair, face, Sumi's hair (a hat goes on top) |
+| 16, 17 | Sword, then the fists |
 
 - **Rig** (empties, the pink pivots in the guide). Each paper piece hangs under the empty it turns with:
 
 ```
 root (feet, X = 0)
-  torso (waist)        hakama_back, hakama_mid, neck, apron, kimono (+ kimono_2..4), obi, obi_L/R, robe_L/R (the coat)
+  torso (waist)        neck, kimono, saya, robe_L/R (the coat), obi (+ knot, tails), collar,
+                       kami_/sumi_sleeve_L/R (the hanging sleeves), kami_/sumi_wing
     head (neck)        face, kami_hair (Kami) or sumi_hair (Sumi)
-    arm_L (shoulder)   upper_L (both fighters' upper sleeve)
-      fore_L (elbow)   kami_sleeve_L, or Sumi's sumi_sleeve_L
-        hand_L         hand_L_paper (cream mitten)
-    arm_R (shoulder)   upper_R
-      fore_R (elbow)   kami_sleeve_R / sumi_sleeve_R
+    arm_L (shoulder)   short_L
+      fore_L           forearm_L
+        hand_L         hand_L_paper (a fist)
+    arm_R (shoulder)   kami_short_R, sumi_short_R
+      fore_R           forearm_R
         hand_R         hand_R_paper
           sword (guard) sword_paper (handle, gold wrap, black guard, blade)
   skirt_L (hip)        hakama_L, feet_L
   skirt_R (hip)        hakama_R, feet_R
 ```
+
+- **Arms have no elbow.** An under-arm is drawn 1 long, straight along +X from its pivot. The game points it from the shoulder at the fist and slides its wrist end to fit.
 
 - **Palette** (materials `pc_<id>`): `kimono` (cream, kimono and trim), `robe` (indigo, primary), `hakama` and `hakamaDark`, `accent` (gold: topknot tie, hilt wrap), plus `skin`, `hair`, `ink`, `steel`, `handle`. The cream outline round the figure is added by the game.
 
@@ -93,6 +99,7 @@ The game reads every pivot from this file (the empties' positions): waist, neck,
 The guide suggests a PNG sequence or texture atlas as the export; Papercut draws the fighters live in its 3D book instead, so it uses the `.glb`.
 
 ## 7. Kami's and Sumi's own pieces (#37: Sumi's long hair and tied-back sleeves)
+_The sleeve numbers here describe models v2 to v6. For v7, see `art/fighters/build_v7.py`._
 Both fighters share one rig and one set of pieces. A paper piece whose name starts with **`kami_`** is worn by Kami only, and one starting with **`sumi_`** by Sumi only. Pieces with any other name are worn by both. Sumi's colour swap (cream robe, indigo kimono) still applies to Sumi's own pieces.
 
 **Already in the file** (built by Claude from these steps on 2026-11-02, at Marz's request; the cord is a little thicker than in 7d: corners (0.64, 2.34), (0.915, 2.375), (0.935, 2.48), (0.605, 2.45), and the forearms a little wider). The steps stay here so you can see how each piece is made and change any corner. Marz's picks (the straw hat of the first draft was swapped for hair worn down at Marz's request):
@@ -180,11 +187,13 @@ Repeat 7d and 7e for the right, starting from `kami_sleeve_R` and `hand_R_paper`
 
 ## What the game does with it
 - Reads every paper piece under each rig empty: its outline, prints, colours and layer. Pieces named `kami_...` or `sumi_...` are worn by that fighter only.
-- Draws a thick ink line round every paper piece and a thin cream rim round the whole figure; the sword gets its own.
-- Poses the rig with rigid rotations (key poses in code for now): the arms turn at the shoulders and bend at the elbows, the hands reach the sword's handle, the hakama halves swing at the hips, the torso leans, the head tilts. Poses snap like stop-motion.
+- Draws black card behind every sheet as an even line, a soft shadow on the sheet below, and one black line and cream rim round the whole figure. The paper texture is made in code (`src/render/papergrain.ts`).
+- Poses the rig with rigid rotations (key poses in code for now): the arms turn at the shoulders and slide out to the sword's handle, the hakama halves swing at the hips, the torso leans, the head tilts. Poses snap like stop-motion.
 - Cuts red slashes into the paper on hits, and on a K.O. cuts every piece in two for the paper-physics halves.
 
 ## Rebuild from a drawing
+_This is how v4 to v6 were made (front view, body facing the camera). v7 uses its own script, see the top of this page._
+
 When the fighter should look like a new drawing, Claude can trace it instead of reshaping pieces by hand.
 1. Make the drawing: **front view only**, orthographic (body facing you, head in profile toward the right), flat colours (cream, indigo, black, gold), thick black ink lines between every paper piece, plain white background, about 1000 x 1500 px or bigger. Save it as `art/fighters/reference/kami_front.webp` (or tell Claude its name).
 2. Claude runs `art/fighters/trace_front.py` (it writes `reference/kami_front_trace.json`, the traced pieces in model units, 4.00 tall) and then `art/fighters/build_from_trace.py` on the model, which swaps the body pieces for the traced ones, refits the shoulders and neck, keeps the hands, sword and Sumi's own pieces (her long hair, and her sleeves, lengthened to the wrist), and exports `samurai.glb`. Then it runs `art/fighters/elbows.py`, which puts the elbows and the current sleeves back (both sleeve shapes are lists at the top of that script).

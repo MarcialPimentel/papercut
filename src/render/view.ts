@@ -275,7 +275,7 @@ export class View {
       else if (this.killCam > 0 && halves.length) { cx = (s.f[w].x + halves[halves.length - 1].base.x + to * 0.4) / 2; yaw = (reduceMotion ? 0.16 : 0.5) * to; pitch = 0.14; dist = near(7.6, 1.9); }
       else { cx = s.f[w].x + to * 0.4; yaw = (reduceMotion ? 0.16 : 0.32) * to; pitch = 0.14; dist = near(7.4, 1.6); }
       // At the bigger text sizes the banner is taller, so the winner stands a little higher.
-      cy = LOW * dist * (s.phase === 'over' && document.documentElement.classList.contains('big-text') ? 0.78 : 1);
+      cy = LOW * dist * (s.phase === 'over' && document.documentElement.classList.contains('big-text') ? 0.75 : 1);
     }
     let shift = 0;
     if (this.strip && s.phase !== 'turn' && s.phase !== 'over' && !(this.killCam > 0)) {

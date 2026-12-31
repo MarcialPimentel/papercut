@@ -1,0 +1,9 @@
+guardHigh       front: reach 0.20 of 0.68 m, elbow 32deg  back: reach 0.50 of 0.68 m, elbow 94deg
+guardLow        front: reach 0.35 of 0.68 m, elbow 61deg  back: reach 0.49 of 0.68 m, elbow 90deg
+windHigh        front: reach 0.55 of 0.68 m, elbow 107deg  back: reach 0.64 of 0.68 m, elbow 140deg
+windLow         front: reach 0.43 of 0.68 m, elbow 77deg  back: reach 0.43 of 0.68 m, elbow 77deg
+strikeHigh      front: reach 0.30 of 0.68 m, elbow 50deg  back: reach 0.50 of 0.68 m, elbow 94deg
+strikeLow       front: reach 0.50 of 0.68 m, elbow 94deg  back: reach 0.69 of 0.68 m, elbow 180deg
+followHigh      front: reach 0.29 of 0.68 m, elbow 48deg  back: reach 0.50 of 0.68 m, elbow 94deg
+followLow       front: reach 0.30 of 0.68 m, elbow 51deg  back: reach 0.50 of 0.68 m, elbow 93deg
+lightWindHigh   front: reach 0.22 of 0.68 m, elbow 35deg  back: reach 0.46 of 0.68 m, elbow 84deg

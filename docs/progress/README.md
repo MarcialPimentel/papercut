@@ -6,6 +6,7 @@ How the game has looked over time, newest first. Take a new set about every 20 m
 
 | Set | Build | What changed |
 |---|---|---|
+| [2026-12-30-fighter-v7](2026-12-30-fighter-v7/) | The PR that adds this set | Fighter model v7: side-on, open sleeves, straight arms, and stacked sheets of embossed paper |
 | [2026-12-28-fighter-v6](2026-12-28-fighter-v6/) | The PR that adds this set | Fighter model v6: arms with elbows, both hands on the sword, new sleeves, a thin black edge |
 | [2026-12-28-new-stages](2026-12-28-new-stages/) | The PR that adds this set | The four fight pages rebuilt as layered cut-card stages, and brighter fighters on the back cover |
 | [2026-12-24-looks-and-belts](2026-12-24-looks-and-belts/) | `26c93b1` plus the brighter back cover (the PR that adds this set) | The first set. Fighter model v5, player looks with six prints and nine colour sets, rank belts under the coat |
