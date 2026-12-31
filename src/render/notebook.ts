@@ -7,6 +7,7 @@ import { C, coarse, mulberry32, reduceMotion } from './common';
 import { PAGE_LIGHT, SUN_AT, SUN_TO } from './pages';
 import { PAGE_SEGS, PD, PW, PZ, pageY } from './page';
 import { offset, type Pt } from './paper2d';
+import { pressGrain } from './papergrain';
 import { BACK, Cards, STAGES, backdropTexture, type Mover, type Paper } from './stage';
 export { PD, PW, PZ };
 
@@ -24,7 +25,7 @@ export class Notebook {
   private popups: Scenery | null = null;
   private leaf: THREE.Group | null = null;
   /** The underside of the turning leaf: one material for every turn, so its shader is compiled only once (see prepare). */
-  private under = new THREE.MeshLambertMaterial({ side: THREE.BackSide });
+  private under = pressGrain(new THREE.MeshLambertMaterial({ side: THREE.BackSide }), 0.8);
   private tex: Record<string, THREE.CanvasTexture>;
   private texCache = new Map<string, THREE.Texture>();
   private lambertCache = new Map<string, THREE.MeshLambertMaterial>();
@@ -127,7 +128,7 @@ export class Notebook {
   }
   lambert(color: string, map: THREE.Texture | null = null, flat = false) {
     const k = color + (map ? map.uuid : '') + flat;
-    if (!this.lambertCache.has(k)) this.lambertCache.set(k, new THREE.MeshLambertMaterial({ color, map, flatShading: flat }));
+    if (!this.lambertCache.has(k)) this.lambertCache.set(k, pressGrain(new THREE.MeshLambertMaterial({ color, map, flatShading: flat }), 0.8));
     return this.lambertCache.get(k)!;
   }
   private paperMat(key: string) {
@@ -183,7 +184,7 @@ export class Notebook {
       const w = PW * 0.94, geo = new THREE.PlaneGeometry(w, BACK.h); geo.translate((s * w) / 2, BACK.h / 2, 0);
       const p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (p.getX(i) + PW) / (2 * PW));
       // Drawn light is already in the picture, so it is shown as painted; the left wing a touch darker keeps the fold.
-      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: pic, color: s < 0 ? '#F0EFEC' : '#FFFFFF' })); m.userData.cards = true;
+      const m = new THREE.Mesh(geo, pressGrain(new THREE.MeshBasicMaterial({ map: pic, color: s < 0 ? '#F0EFEC' : '#FFFFFF' }), 0.8)); m.userData.cards = true;
       const edge = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.06, BACK.h + 0.06), this.lambert(C.ink)); edge.position.set((s * w) / 2, BACK.h / 2, -0.01);
       const wing = new THREE.Group(); wing.position.z = BACK.z; wing.rotation.y = -s * BACK.turn; wing.add(m, edge); g.add(wing);
     }
